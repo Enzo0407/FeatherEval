@@ -27,7 +27,7 @@ AI 拆需求、画流程、出题、写判分标准、跑评测、归因回流�
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     PRD["需求文档<br>飞书 / Word / Markdown"] --> A["拆需求 + 画流程图<br>指标 · 场景 · 主干 · 岔口"]
     A --> B["出题 + 判分标准<br>每个岔口都有题<br>每题 2–5 条是/否检查"]
     B --> C["跑评测<br>每题 k 次"]
@@ -133,7 +133,7 @@ flowchart LR
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     S1["① 拆需求"] --> S2["② 画流程"] --> S3["③ 出题"] --> S4["④ 判分标准"] --> S5["⑤ 运行"] --> S6["⑥ 校准裁判<br>与门禁"] --> S7["⑦ 归因"]
     S7 -- "修尺子循环<br>题 / 规则 / 裁判写错了" --> S3
     S7 -- "修 Agent 循环<br>Agent 真做错了" --> FIX["改提示词 / 工具 / 代码<br>登记新版本"]
@@ -146,7 +146,7 @@ flowchart LR
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     PRD["PRD 原文"] --> AI["AI 拆解"]
     AI --> M["核心指标"]
     AI --> SC["核心场景"]
@@ -198,7 +198,7 @@ flowchart TD
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     FLOW["流程图"] --> MAIN["主干"]
     FLOW --> BR["每个岔口"]
     MAIN --> T1["1 道正常题"]
@@ -255,7 +255,7 @@ flowchart TD
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     DRAFT["草稿评测集"] -->|"开始评测时自动冻结"| V["评测集 v1.2"]
     V --> RUN["Agent v2 × 评测集 v1.2<br>每题跑 k = 3 次"]
     RUN --> M1["单次通过率"]
@@ -287,7 +287,7 @@ flowchart TD
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     R["一次运行的结果"] --> C1{"① 一票否决全部通过<br>② 必过集 k 次全过<br>③ 通过率 ≥ 85%，且不低于上一版<br>④ 耗时 / token / 花费涨幅 ≤ 20%"}
     C1 -- "有一项不满足" --> NO(["拦下"])
     C1 -- "有待核项" --> WAIT(["待复核"])
@@ -300,7 +300,7 @@ flowchart LR
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     F["一道失败的题"] --> Q1["哪条检查没过？"] --> Q2["出在流程的哪一步？"] --> Q3["看那段对话和工具记录"] --> Q4["定到哪一层"]
     Q4 --> L["理解意图 / 规划路由 / 调用工具 /<br>上下文记忆 / 知识数据 / 模型本身 /<br>尺子"]
     L --> R1["修 Agent<br>成类才改，能交给代码的不让模型记"]
@@ -412,7 +412,7 @@ stateDiagram-v2
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     U["浏览器<br>零构建前端"] <--> API
     subgraph SV["本地服务 · 只监听 127.0.0.1"]
         API["JSON API"] --> PIPE["流水线状态机<br>每步停下等确认"]
@@ -466,21 +466,16 @@ sequenceDiagram
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
-    P["评测项目"] --> PRD["需求文档"]
-    P --> AN["拆解结果"]
-    AN --> MET["核心指标"]
-    AN --> SC["场景"]
-    SC --> FL["流程图<br>主干步骤 + 岔口"]
-    P --> DR["草稿评测集"]
-    DR --> CS["题<br>挂在场景 / 岔口上"]
-    CS --> CK["检查项<br>层级 + 裁判 + 规则"]
-    DR -->|"冻结"| VER["评测集版本 v1.0 / v1.1 …"]
-    P --> AG["Agent 版本 v1 / v2 …"]
-    VER & AG --> RUN["运行<br>每题 k 次的结果"]
+flowchart TB
+    P["评测项目"] --> AN["需求拆解<br>指标 · 场景 · 流程图"]
+    AN --> DR["草稿评测集<br>题 → 检查项"]
+    DR -->|"开始评测时冻结"| VER["评测集版本<br>v1.0 / v1.1 …"]
+    P --> AG["Agent 版本<br>v1 / v2 …"]
+    VER --> RUN["运行<br>每题 k 次的结果"]
+    AG --> RUN
     RUN --> GATE["门禁结论"]
-    RUN --> LED["Bad Case 台账<br>归因 + 去向"]
     RUN --> CAL["校准记录<br>人判 vs 裁判"]
+    RUN --> LED["Bad Case 台账<br>归因 + 去向"]
     LED -->|"扩成一类题 / 修尺子"| DR
 ```
 
@@ -502,7 +497,7 @@ npm start                 # 打开 http://127.0.0.1:17640
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
+flowchart TB
     A["npm start"] --> B["打开演示项目"]
     B --> C{"填了模型密钥？"}
     C -- "没填" --> D["第 3 步裁判选「只用规则」<br>用演示 Agent v1 跑一轮"]
