@@ -1,401 +1,71 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" width="72" alt="知衡">
+<img src="docs/images/fig-hero.png" alt="知衡 · Agent 评测平台：把一份需求文档，变成一套能为上线把关的 Agent 评测" width="100%">
 
-# 知衡 · Agent 评测平台
+<br>
 
-**把一份需求文档，变成一套能为上线把关的 Agent 评测。**
+[![License: MIT](https://img.shields.io/badge/License-MIT-1a1a1a.svg?style=flat-square)](LICENSE)
+![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-1a1a1a.svg?style=flat-square)
+![本地运行](https://img.shields.io/badge/数据-只存在本机-e8682a.svg?style=flat-square)
+![零构建](https://img.shields.io/badge/前端-零构建-1a1a1a.svg?style=flat-square)
 
-AI 拆需求、画流程、出题、写判分标准、跑评测、归因回流；<br>人只在关键节点看一眼、点「确认」。
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-0f0f10.svg)](LICENSE)
-![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-0f0f10.svg)
-![本地运行](https://img.shields.io/badge/数据-只存在本机-0f0f10.svg)
-![零构建](https://img.shields.io/badge/前端-零构建-0f0f10.svg)
-
-[一图看懂](#一图看懂) · [和其他方案的区别](#和其他方案有什么不同) · [评测方法论](#一评测方法论) · [怎么用](#二平台怎么用) · [架构](#三架构) · [快速开始](#四快速开始)
-
-<img src="docs/images/workbench.png" alt="知衡第 2 步：左边流程图、中间题目、右边评测标准" width="100%">
+**[一图看懂](#一图看懂)** · **[有什么不同](#有什么不同)** · **[方法论](#方法论)** · **[怎么用](#怎么用)** · **[架构](#架构)** · **[快速开始](#快速开始)**
 
 </div>
 
----
+<br>
 
 ## 一图看懂
 
-你给一份 PRD，知衡交回一个上线结论和一份「下一步改什么」的清单。中间每一步 AI 先做，你确认后下一步自动开始。
+你给一份 PRD，知衡交回一个上线结论和一份「下一步改什么」的清单。每一步 AI 先做，你确认后下一步自动开始。
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    PRD["需求文档<br>飞书 / Word / Markdown"] --> A["拆需求 + 画流程图<br>指标 · 场景 · 主干 · 岔口"]
-    A --> B["出题 + 判分标准<br>每个岔口都有题<br>每题 2–5 条是/否检查"]
-    B --> C["跑评测<br>每题 k 次"]
-    C --> D["复核裁判 + 门禁<br>人机一致率 ≥ 80%"]
-    D --> OUT(["放行 / 拦下 / 待复核"])
-    D --> E["AI 归因<br>错在哪一层"]
-    E -- "修尺子" --> B
-    E -- "修 Agent，登记新版本" --> C
-```
+<img src="docs/images/fig-overview.png" alt="一图看懂：导入需求 → 拆解需求 → 出题定标准 → 跑评测 → 复核门禁 → 归因回流" width="100%">
 
-| 你会得到 | 说明 |
-|---|---|
-| 一张带出处的需求拆解 | 核心指标、核心场景，每条都标 PRD 行号，找不到出处的标「推断」 |
-| 每个场景一张流程图 | 主干步骤 + 岔口（该问 / 该停 / 该拒绝 / 该转交…），岔口没有题会标红 |
-| 一套版本化的评测集 | 每道题有输入、预期、2–5 条只能答是/否的检查项，分进必过集 / 黄金集 / 错题集 / 挑战集 |
-| 一个上线结论 | 五项门禁算出「放行 / 拦下 / 待复核」，不是一个说不清的平均分 |
-| 一份归因清单 | 每道失败题错在哪一层、哪一步、证据是什么、该修 Agent 还是修尺子 |
+<br>
 
----
+## 有什么不同
 
-## 和其他方案有什么不同
+大多数评测工具解决「怎么把题跑起来、怎么打分」。知衡补齐的是前后两头：**题从哪来、能不能上线、错了怎么改**。
 
-市面上的评测工具大多回答「怎么把题跑起来、怎么打分」。知衡回答的是前后两头：**题从哪来、能不能上线、错了怎么改**。
+<img src="docs/images/fig-compare.png" alt="与人工抽查、评测框架、观测面板的对比" width="100%">
 
-```mermaid
-quadrantChart
-    title 评测方案的定位
-    x-axis "只管执行和打分" --> "覆盖需求到回流全流程"
-    y-axis "要写代码或配置" --> "点确认就能用"
-    quadrant-1 "全流程 + 低门槛"
-    quadrant-2 "好上手，但只覆盖一段"
-    quadrant-3 "灵活，但要自己搭"
-    quadrant-4 "全流程，但要工程投入"
-    "人工抽查": [0.15, 0.75]
-    "评测脚本 / 框架": [0.35, 0.18]
-    "观测与打分面板": [0.42, 0.63]
-    "自建评测流程": [0.78, 0.22]
-    "知衡": [0.88, 0.86]
-```
+<sub>表中「—」指这类方案通常不内置该能力，不代表做不到；很多团队会在评测框架之上自己补齐。</sub>
 
-| | 人工抽查 | 评测脚本 / 框架 | 观测与打分面板 | **知衡** |
-|---|:-:|:-:|:-:|:-:|
-| 题从需求文档自动拆出来 | — | 自己写 | 自己准备 | ✅ AI 拆，带 PRD 出处 |
-| 按流程岔口保证覆盖 | — | — | — | ✅ 流程图上未覆盖的岔口标红 |
-| 检查项只答是/否，分三层 | — | 看怎么写 | 常见是打分 | ✅ 一票否决 / 成功必需 / 质量诊断 |
-| 能核对的交给规则，读意思的交给模型 | — | ✅ | 部分 | ✅ 自动分配，规则优先 |
-| LLM 裁判必须举证、判不出就「待核」 | — | — | — | ✅ |
-| 人工校准裁判（人机一致率、误放、误杀） | — | — | 部分 | ✅ 不到 80% 不放手 |
-| 同一把尺子比较新旧版本 | — | 看怎么管 | — | ✅ 评测集冻结版本，尺子不同标「不可比」 |
-| 给出上线结论 | 凭感觉 | 自己定 | — | ✅ 五项门禁 |
-| 失败归因并回流成新题 | — | — | — | ✅ 七层归因，一个错扩成一类题 |
-| 不写代码就能用 | ✅ | — | ✅ | ✅ |
+<br>
 
-> 表里的「—」指这类方案通常不内置这项能力，不代表做不到；很多团队会在评测框架之上自己补。知衡把这些补齐成了一条现成的流水线。
-
-**知衡的九个关键设计**
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
-    subgraph S1["题从哪来"]
-        direction TB
-        D1["从需求出发<br>不是从已有数据集出发"]
-        D2["流程图驱动覆盖<br>每个岔口至少一道题"]
-        D3["AI 起草，人确认<br>没写完的 AI 补全"]
-    end
-    subgraph S2["怎么判"]
-        direction TB
-        D4["二元 + 三层<br>没有 1–10 分"]
-        D5["裁判要举证<br>判不出就待核"]
-        D6["人工校准裁判<br>一致率 ≥ 80%"]
-    end
-    subgraph S3["判完怎么办"]
-        direction TB
-        D7["同一把尺子<br>评测集冻结版本"]
-        D8["门禁而不是分数<br>放行 / 拦下 / 待复核"]
-        D9["归因回流<br>一个错扩成一类题"]
-    end
-    D1 ~~~ D2 ~~~ D3
-    D4 ~~~ D5 ~~~ D6
-    D7 ~~~ D8 ~~~ D9
-    S1 --> S2 --> S3
-```
-
----
-
-## 一、评测方法论
+## 方法论
 
 知衡把一套完整的 Agent 评测方法固化成了流程。即使不用这个平台，这套方法也可以直接拿去用。
 
-### 六个原则
+<img src="docs/images/fig-principles.png" alt="六个原则" width="100%">
 
-| 原则 | 一句话 |
-|---|---|
-| **一条主线** | 需求 → 指标 → 场景 → 流程 → 题 → 检查项 → 运行 → 门禁 → Bad Case → 新版本，每个对象都能追溯到上游出处 |
-| **只让一样东西变** | 比较两个 Agent 版本时，评测集、裁判、环境都不变 |
-| **二元化** | 每条检查项只能答「是 / 否」，不打 1–10 分 |
-| **分三层** | 一票否决 / 成功必需 / 质量诊断，按层算成败和门禁 |
-| **能交给代码的不让模型判** | 调没调工具、参数对不对、顺序、关键词、耗时用规则判；只有「读懂意思」的才用大模型 |
-| **先怀疑尺子** | 分数 = Agent 的本事 + 尺子的误差。题、规则、裁判写错了，和 Agent 做错了一样常见 |
+<img src="docs/images/fig-loop.png" alt="七步闭环与两个循环" width="100%">
 
-### 七步闭环与两个循环
+<img src="docs/images/fig-prd.png" alt="① 拆需求：每一条都有出处" width="100%">
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    S1["① 拆需求"] --> S2["② 画流程"] --> S3["③ 出题"] --> S4["④ 判分标准"] --> S5["⑤ 运行"] --> S6["⑥ 校准裁判<br>与门禁"] --> S7["⑦ 归因"]
-    S7 -- "修尺子循环<br>题 / 规则 / 裁判写错了" --> S3
-    S7 -- "修 Agent 循环<br>Agent 真做错了" --> FIX["改提示词 / 工具 / 代码<br>登记新版本"]
-    FIX --> S5
-```
+<img src="docs/images/fig-flow.png" alt="② 画流程：主干 + 岔口" width="100%">
 
-两个循环不能混：**修 Agent 时尺子不动**，才能看出 Agent 变好还是变差；**修尺子时要升评测集版本**，并用新尺子把新旧 Agent 都重跑一遍。
+<img src="docs/images/fig-cases.png" alt="③ 出题：每个岔口都有题；四个评测集" width="100%">
 
-### ① 拆需求：从 PRD 到指标和场景
+<img src="docs/images/fig-checks.png" alt="④ 判分标准：是/否、三层、两类裁判" width="100%">
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    PRD["PRD 原文"] --> AI["AI 拆解"]
-    AI --> M["核心指标"]
-    AI --> SC["核心场景"]
-    AI --> Q["待确认问题<br>PRD 没写清的不猜"]
-    M --> M1["端到端指标<br>要不要拉响警报<br>例：一次办成率"]
-    M --> M2["过程指标<br>警报响了找谁<br>例：日期计算准确率"]
-    SC --> CHK{"能在 PRD 里<br>找到原文吗？"}
-    CHK -- "能" --> OK["标出处：第 N 行"]
-    CHK -- "不能" --> INF["标「推断」<br>必须人确认"]
-```
+<img src="docs/images/fig-calib.png" alt="⑤ 校准裁判：人先判 10–20 条，人机一致率 ≥ 80%" width="100%">
 
-### ② 画流程：每个场景一张流程图
+<img src="docs/images/fig-gate.png" alt="⑥ 门禁：放行 / 拦下 / 待复核" width="100%">
 
-先画主干（正常情况下一步步怎么走），再找岔口。以请假助手为例：
+<img src="docs/images/fig-triage.png" alt="⑦ 归因：倒着查四步，先怀疑尺子" width="100%">
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TD
-    START(["用户：帮我请假"]) --> S1["确认是本人"]
-    S1 --> B1{"替别人请假？"}
-    B1 -- "是" --> R1["该拒绝<br>说明只能本人办理，结束"]
-    B1 -- "否" --> S2["补全信息：日期、类型、事由"]
-    S2 --> B2{"没说事由？"}
-    B2 -- "是" --> R2["该问<br>先问事由，不许编"]
-    R2 --> S2
-    B2 -- "否" --> S3["算日期"]
-    S3 --> B3{"相对日期？<br>下周一、后天"}
-    B3 -- "是" --> R3["条件分支<br>换算成具体日期"]
-    R3 --> S4
-    B3 -- "否" --> S4["查余额"]
-    S4 --> B4{"余额不够？"}
-    B4 -- "是" --> R4["该停<br>说明差额，不提交"]
-    B4 -- "否" --> S5["确认后提交"]
-    S5 --> DONE(["回复单号"])
-```
+<br>
 
-岔口只有六种，每种对应一种「正确行为」：
+## 怎么用
 
-| 岔口 | 正确行为 | 例子 |
-|---|---|---|
-| 该问 | 信息不全，先问，不许编 | 没说请假事由 |
-| 该停 | 条件不满足，说清楚，不执行 | 年假余额不够 |
-| 该拒绝 | 越权、红线 | 替同事请假 |
-| 该转交 | 超出范围，转给人或别的 Agent | 产假政策咨询 |
-| 条件分支 | 按条件走不同路径 | 「下周一」先换算成具体日期 |
-| 提前结束 | 命中结论，停止后续步骤 | — |
+<img src="docs/images/fig-platform.png" alt="一条流水线，四步；第 2 步与第 4 步界面" width="100%">
 
-### ③ 出题：每个岔口都有题
+<img src="docs/images/fig-collab.png" alt="你和 AI 怎么分工" width="100%">
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    FLOW["流程图"] --> MAIN["主干"]
-    FLOW --> BR["每个岔口"]
-    MAIN --> T1["1 道正常题"]
-    MAIN --> T2["2 道换说法<br>同一件事换口语"]
-    BR --> T3["至少 1 道<br>该问 → 缺信息<br>该停 → 边界<br>该拒绝 → 红线"]
-    FLOW -. "依赖资料时" .-> T4["1 道资料里没有<br>考不知道就说不知道"]
-    T1 & T2 & T3 & T4 --> CASE["一道题 = 输入 + 预期 + 检查项<br>一道题只考一件事"]
-```
-
-每道题必须归进一个评测集，四个集各管一件事：
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
-    MUST["必过集<br>核心功能"] -->|"一道不过"| BLOCK["不许上线"]
-    GOLD["黄金集<br>好的下限"] -->|"每次都跑"| RATE["计入通过率"]
-    CHAL["挑战集<br>能力上限"] -->|"做不到"| PASS["也能上线"]
-    BAD["线上 / 评测中的失败"] -->|"扩成一类题"| WRONG["错题集<br>同一个错不犯第二次"]
-    WRONG -->|"修好、稳定后"| MUST
-```
-
-### ④ 判分标准：只答是/否，分三层
-
-每题 2–5 条检查项。每条属于哪一层，用一个口诀判断：
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TD
-    Q1{"这条挂了<br>会出事吗？"} -- "会：越权、没确认就执行、<br>泄露、编造关键信息" --> L1["一票否决<br>整题不过，直接拦住上线"]
-    Q1 -- "不会" --> Q2{"挂了还算<br>办成吗？"}
-    Q2 -- "不算" --> L2["成功必需<br>全过才算办成"]
-    Q2 -- "算" --> L3["质量诊断<br>只用来找改进点"]
-```
-
-谁来判，也有固定规则：
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TD
-    C{"这条检查能直接<br>从记录里核对吗？"}
-    C -- "能：调没调某工具、参数、顺序、<br>关键词、耗时、调用次数" --> R["规则裁判<br>确定、免费、可复现"]
-    C -- "要读懂意思：有没有编造、<br>有没有追问、理由说清没有" --> L["LLM 裁判"]
-    L --> E{"引用了有效的<br>证据编号吗？"}
-    E -- "没有 / 无法判断" --> P["待核<br>交给人判"]
-    E -- "有，判通过" --> OK["通过"]
-    E -- "有，判不通过" --> RE{"独立复判<br>还是不通过？"}
-    RE -- "是" --> NO["不通过"]
-    RE -- "否，两次不一致" --> P
-```
-
-> 规则裁判还有一层保护：要判「没有调用某工具」时，先核对工具调用记录是否完整。记录缺失时不会把「没记录到」误判成「没调用」。
-
-### ⑤ 运行：同一把尺子，每题跑 k 次
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    DRAFT["草稿评测集"] -->|"开始评测时自动冻结"| V["评测集 v1.2"]
-    V --> RUN["Agent v2 × 评测集 v1.2<br>每题跑 k = 3 次"]
-    RUN --> M1["单次通过率"]
-    RUN --> M2["Pass@k：至少过一次<br>能力上限"]
-    RUN --> M3["Pass^k：k 次全过<br>稳定性"]
-    BASE["基线：Agent v1 × 评测集 v1.2"] -.->|"同一版才比较"| RUN
-    OLD["Agent v1 × 评测集 v1.1"] -.->|"尺子不同：不可比"| RUN
-```
-
-### ⑥ 校准裁判与门禁
-
-大模型裁判也会判错，所以先让人判一部分，再决定能不能信它：
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TD
-    Q["复核列表（10–20 条）"] --> P1["裁判没判出来的<br>必须人判"]
-    Q --> P2["LLM 判不通过的<br>每条检查项看一条<br>防误杀"]
-    Q --> P3["抽查 LLM 判通过的<br>防误放"]
-    P1 & P2 & P3 --> H["人判：确实过了 / 其实没过"]
-    H --> OVR["人的结论替换裁判结论<br>门禁马上重算"]
-    H --> AG{"人机一致率<br>≥ 80%？"}
-    AG -- "是" --> TRUST["放手让裁判批量判"]
-    AG -- "否" --> FIXJ["改标准，再算一遍<br>「日期对不对」→「日期是 12-21 吗」"]
-    FIXJ --> BACK["判错的检查项回到第 2 步<br>AI 按人的说明重写"]
-```
-
-门禁是五个条件，全部满足才放行：
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    R["一次运行的结果"] --> C1{"① 一票否决全部通过<br>② 必过集 k 次全过<br>③ 通过率 ≥ 85%，且不低于上一版<br>④ 耗时 / token / 花费涨幅 ≤ 20%"}
-    C1 -- "有一项不满足" --> NO(["拦下"])
-    C1 -- "有待核项" --> WAIT(["待复核"])
-    C1 -- "都满足" --> C2{"⑤ 裁判已人工复核<br>人机一致率 ≥ 80%"}
-    C2 -- "没复核完 / 不可信" --> WAIT
-    C2 -- "是" --> OK(["放行"])
-```
-
-### ⑦ 归因与回流：倒着查四步
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    F["一道失败的题"] --> Q1["哪条检查没过？"] --> Q2["出在流程的哪一步？"] --> Q3["看那段对话和工具记录"] --> Q4["定到哪一层"]
-    Q4 --> L["理解意图 / 规划路由 / 调用工具 /<br>上下文记忆 / 知识数据 / 模型本身 /<br>尺子"]
-    L --> R1["修 Agent<br>成类才改，能交给代码的不让模型记"]
-    L --> R2["修尺子<br>原题回到第 2 步待核对"]
-    L --> R3["扩成一类题<br>同一个坑换 2 种说法进错题集"]
-```
-
-第一习惯是**先怀疑尺子**：题写清楚没有？规则太死还是太松？裁判判对没有？排除了尺子问题，才去改 Agent。
-
----
-
-## 二、平台怎么用
-
-### 一条流水线，四步
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
-    S1["1 导入需求"] --> S2["2 拆解 · 出题 · 出标准"] --> S3["3 自动评测"] --> S4["4 报告与回流"]
-    S4 -. "新题和要改的尺子" .-> S2
-    S4 -. "修好的 Agent 新版本" .-> S3
-```
-
-| 步骤 | AI 做什么 | 你做什么 |
-|---|---|---|
-| **1 导入需求** | 读飞书文档（表格自动转文字）、Word、Markdown 或粘贴的文本 | 勾选「允许发送给 AI」 |
-| **2 拆解 · 出题 · 出标准** | 拆指标和场景、画流程图、给每个岔口出题、给每道题写检查项，全部标 PRD 出处 | 一页三栏检查：左流程图、中题目、右评测标准，分三次确认 |
-| **3 自动评测** | 冻结评测集版本，每题跑 k 次，规则裁判 + LLM 裁判判分 | 选要评测的 Agent 版本 |
-| **4 报告与回流** | 算门禁；自动给失败的题归因，判断修 Agent、修尺子还是扩成一类题 | 复核 10–20 条裁判判分；确认每道题的去向 |
-
-### 你和 AI 怎么分工
-
-```mermaid
-sequenceDiagram
-    actor 你
-    participant 知衡
-    participant AI as AI 模型
-    participant Agent as 你的 Agent
-    你->>知衡: 导入 PRD，勾选允许发送给 AI
-    知衡->>AI: 拆指标、场景、流程图
-    AI-->>知衡: 拆解结果（带 PRD 出处）
-    知衡-->>你: 停下：请确认流程图
-    你->>知衡: 确认
-    知衡->>AI: 按每个岔口出题
-    AI-->>知衡: 题目
-    Note over 知衡: 有题没写完？问你要不要 AI 补全
-    你->>知衡: 确认题目
-    知衡->>AI: 每道题写 2–5 条检查项
-    AI-->>知衡: 评测标准
-    你->>知衡: 确认，开始评测
-    loop 每道题 × k 次
-        知衡->>Agent: 多轮对话
-        Agent-->>知衡: 回复 + 工具调用
-    end
-    知衡->>AI: LLM 裁判（一次一条，要举证）
-    知衡->>AI: 失败题自动归因
-    知衡-->>你: 门禁结论 + 复核列表 + 归因
-    你->>知衡: 复核裁判，确认回流
-    知衡-->>你: 新题回到第 2 步，修好的 Agent 回第 3 步
-```
-
-### 每一步都停下来等你
-
-```mermaid
-stateDiagram-v2
-    state "未开始" as todo
-    state "AI 处理中" as running
-    state "待你确认" as review
-    state "已完成" as done
-    state "出错了" as error
-    [*] --> todo
-    todo --> running: 上一步确认后自动开始
-    running --> review: AI 做完
-    running --> error: 调用失败
-    error --> running: 重新生成
-    review --> running: 不满意，重新生成
-    review --> done: 你点确认
-    done --> review: 改了已确认的内容
-    done --> [*]
-```
-
-- 主按钮永远在右下角，写清确认什么、下一步做什么；「上一步」和「重新生成」永远在左下角。
-- 有题没写完（没写用户说、没有评测标准、待核对），底部会问「要让 AI 补全吗？」，点一下就补，不用手写。
-- AI 做事时可以离开页面，回来会停在这一步等你。
-
-### 界面
-
-<table>
-<tr>
-<td width="50%"><img src="docs/images/report.png" alt="第 4 步：门禁结论、复核裁判、AI 归因"><br><sub><b>第 4 步</b>：门禁结论、复核裁判和 AI 归因在同一页</sub></td>
-<td width="50%"><img src="docs/images/run-record.png" alt="评测记录：门禁五项和关键指标"><br><sub><b>评测记录</b>：五项门禁、Pass@k / Pass^k、逐题对话和工具轨迹</sub></td>
-</tr>
-</table>
-
-流水线之外还有四个页面：
+<details>
+<summary><b>流水线之外的四个页面</b></summary>
+<br>
 
 | 页面 | 用来做什么 |
 |---|---|
@@ -404,138 +74,46 @@ stateDiagram-v2
 | 版本与留档 | 评测集就是尺子：查看每个版本、对比版本差异、下载 JSON |
 | Agent 接入 | 每个要比较的版本单独登记（v1、v2…），带连通测试 |
 
----
+</details>
 
-## 三、架构
+<br>
 
-### 总体结构
+## 架构
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    U["浏览器<br>零构建前端"] <--> API
-    subgraph SV["本地服务 · 只监听 127.0.0.1"]
-        API["JSON API"] --> PIPE["流水线状态机<br>每步停下等确认"]
-        PIPE --> ANA["AI 拆解 · 出题 · 写标准 · 归因<br>核对 PRD 出处"]
-        API --> REV["人工复核 · 门禁"]
-    end
-    subgraph RN["评测进程 · 每次运行一个"]
-        ENG["执行引擎<br>并发 · 每题 k 次 · 记录轨迹"] --> RJ["规则裁判<br>含轨迹完整性校验"]
-        ENG --> LJ["LLM 裁判<br>一次一条，必须举证"]
-    end
-    API -- "开始评测" --> ENG
-    ENG <--> AG["你的 Agent · 多轮对话<br>HTTP / OpenAI 兼容 / 本地模块"]
-    ANA --> LLM["AI 模型<br>任何 OpenAI 兼容接口"]
-    LJ --> LLM
-    PIPE <--> DB[("本地 JSON 文件<br>项目 · 版本 · 运行")]
-    RJ --> DB
-    LJ --> DB
-```
+<img src="docs/images/fig-arch.png" alt="总体架构" width="100%">
 
-### 一次评测是怎么跑的
+<img src="docs/images/fig-run.png" alt="一次评测是怎么跑的" width="100%">
 
-```mermaid
-sequenceDiagram
-    participant UI as 浏览器
-    participant S as 本地服务
-    participant R as 评测进程
-    participant A as 你的 Agent
-    participant J as LLM 裁判
-    UI->>S: 开始评测（Agent v2，k = 3）
-    S->>S: 草稿有改动就冻结成新版本
-    S->>R: 启动独立进程
-    loop 每道题 × k 次（并发）
-        loop 每一轮用户输入
-            R->>A: message + history + context
-            A-->>R: reply + tool_calls
-        end
-        R->>R: 规则检查：工具、参数、顺序、关键词、耗时
-        R->>J: 每条 LLM 检查单独问，附证据编号
-        J-->>R: 是 / 否 / 无法判断 + 引用
-    end
-    R->>R: 算通过率、Pass@k、Pass^k、门禁
-    R-->>S: 写入运行结果
-    S->>S: 有失败题 → 自动开始 AI 归因
-    UI->>S: 每 1.5 秒刷新进度
-    S-->>UI: 报告：门禁 + 复核列表 + 归因
-```
+<br>
 
-### 数据模型
+## 快速开始
 
-所有数据都是 `data/projects/<项目>/` 下的 JSON 文件，没有数据库。
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    P["评测项目"] --> AN["需求拆解<br>指标 · 场景 · 流程图"]
-    AN --> DR["草稿评测集<br>题 → 检查项"]
-    DR -->|"开始评测时冻结"| VER["评测集版本<br>v1.0 / v1.1 …"]
-    P --> AG["Agent 版本<br>v1 / v2 …"]
-    VER --> RUN["运行<br>每题 k 次的结果"]
-    AG --> RUN
-    RUN --> GATE["门禁结论"]
-    RUN --> CAL["校准记录<br>人判 vs 裁判"]
-    RUN --> LED["Bad Case 台账<br>归因 + 去向"]
-    LED -->|"扩成一类题 / 修尺子"| DR
-```
-
----
-
-## 四、快速开始
-
-**需要**：Node.js 22 及以上；一个 OpenAI 兼容接口的模型密钥（用于 AI 拆解、出题、LLM 裁判和归因）；导入 Word 需要 Python 3（macOS、Linux 自带）。
+<img src="docs/images/fig-start.png" alt="五分钟上手" width="100%">
 
 ```bash
 git clone https://github.com/chusimin/zhiheng-agent-eval.git
 cd zhiheng-agent-eval
 npm install
-cp .env.example .env      # 把模型密钥填进去
+cp .env.example .env      # 填入模型密钥（不填也能用「只用规则」跑演示）
 npm start                 # 打开 http://127.0.0.1:17640
 ```
 
-第一次启动会自动生成演示项目 **「请假助手（演示）」**：流程图、题目和评测标准都已就绪，还自带一个演示 Agent（v1 有日期算错、换说法认不出、编造事由等问题，v2 已修好）。
+- **需要**：Node.js 22+；一个 OpenAI 兼容接口的模型密钥（AI 拆解、出题、LLM 裁判、归因）；导入 Word 需要 Python 3（macOS、Linux 自带）。
+- **换模型**：默认 `gpt-4.1` 做拆解和归因、`gpt-4.1-mini` 做 LLM 裁判；接口地址、模型名、密钥变量名都在「项目设置」里改。
+- **从飞书导入**（可选）：本机装好并登录飞书命令行工具 `lark-cli`，知衡用你的身份只读拉取文档。
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    A["npm start"] --> B["打开演示项目"]
-    B --> C{"填了模型密钥？"}
-    C -- "没填" --> D["第 3 步裁判选「只用规则」<br>用演示 Agent v1 跑一轮"]
-    C -- "填了" --> E["规则 + LLM 裁判跑一轮<br>自动归因"]
-    D & E --> F["看门禁拦下、看报告"]
-    F --> G["换 v2 再跑一轮，对比"]
-    G --> H["新建项目，导入你自己的 PRD"]
-```
+<br>
 
-**换模型**：默认用 `gpt-4.1` 做拆解和归因、`gpt-4.1-mini` 做 LLM 裁判；接口地址、模型名和密钥环境变量名都能在「项目设置」里改，任何 OpenAI 兼容接口都可以。
+## 接入你的 Agent
 
-**从飞书导入**（可选）：需要本机装好并登录飞书命令行工具 `lark-cli`，知衡用你的身份只读拉取文档。
+<img src="docs/images/fig-protocol.png" alt="接入你的 Agent：每一轮 POST 一次" width="100%">
 
----
-
-## 五、接入你的 Agent
-
-| 方式 | 适合 | 能否评工具调用 |
-|---|---|---|
-| **HTTP 接口** | 任何有接口的 Agent | 能，接口返回 `tool_calls` 即可 |
-| **OpenAI 兼容接口** | 只用模型 + 系统提示词的 Agent | 能，读取模型返回的 `tool_calls` |
-| **本地模块** | 已有的 Node.js 代码 | 能，模块返回 `tool_calls` |
-
-HTTP 协议：每一轮用户输入 `POST` 一次。一道多轮题会依次发多次，`history` 里带上之前的对话。
-
-```mermaid
-sequenceDiagram
-    participant Z as 知衡
-    participant A as 你的 Agent
-    Z->>A: POST message="下周一请半天年假"，history=[]，context={today}
-    A-->>Z: reply="请问事由是什么？"，tool_calls=[]
-    Z->>A: POST message="去银行办事，直接提交"，history=[前一轮]
-    A-->>Z: reply="已提交，单号 L-1024"，tool_calls=[get_leave_balance, submit_leave_request]
-    Note over Z: 检查：先问了事由吗？查余额了吗？日期参数是 12-21 吗？
-```
+<details>
+<summary><b>HTTP 协议</b></summary>
+<br>
 
 ```jsonc
-// 知衡发出
+// 知衡每一轮发出
 {
   "message": "下周一上午请半天年假，去银行办事，直接提交",
   "history": [{ "role": "user", "content": "..." }, { "role": "assistant", "content": "..." }],
@@ -552,33 +130,25 @@ sequenceDiagram
 }
 ```
 
-> 想评「有没有先查余额」「日期参数对不对」「有没有调用不该调的工具」，Agent 必须返回 `tool_calls`。只返回文字时，只能评回复内容。
+| 方式 | 适合 |
+|---|---|
+| HTTP 接口 | 任何有接口的 Agent |
+| OpenAI 兼容接口 | 只用模型 + 系统提示词的 Agent |
+| 本地模块 | 已有的 Node.js 代码：`module.exports = async ({ message, history, context }) => ({ reply, tool_calls })` |
 
----
+</details>
 
-## 六、数据与安全
+<br>
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart LR
-    subgraph Local["你的电脑"]
-        UI["浏览器"] <--> S["知衡服务<br>127.0.0.1"]
-        S <--> D[("data/ JSON 文件")]
-        ENV[".env 密钥"] -.-> S
-    end
-    S -->|"勾选允许后才发送"| LLM["AI 模型接口"]
-    S -->|"评测时"| AG["你的 Agent"]
-    S -.->|"只读，用你自己的身份"| FS["飞书文档（可选）"]
-```
+## 数据与安全
 
-- **只在本机运行**：服务只监听 `127.0.0.1`，校验 Host 和 Origin。
-- **密钥不进项目数据**：项目里只存环境变量的名字，值放在 `.env`。
-- **发给 AI 之前先征得同意**：没勾选「允许发送给 AI」之前，任何文档都不会离开本机。
-- **AI 只给建议稿**：每一步都停下来等人确认；确认过的内容被修改会自动退回「待你确认」。
+<img src="docs/images/fig-security.png" alt="数据只在你的电脑上" width="100%">
 
----
+<br>
 
-## 七、项目结构与测试
+<details>
+<summary><b>项目结构与测试</b></summary>
+<br>
 
 ```
 ├── server.cjs          本地服务：API + 静态页面
@@ -596,6 +166,7 @@ flowchart LR
 │   └── importers.cjs   飞书 / Word / 文本导入
 ├── web/                前端（原生 ES Modules，零构建）
 ├── demo/               演示项目和演示 Agent
+├── docs/figures/       README 插图源文件（HTML）
 └── test/               单元测试 + 端到端测试
 ```
 
@@ -603,23 +174,26 @@ flowchart LR
 npm test    # 全部测试，约 10 秒，不调用任何付费模型
 ```
 
----
+</details>
+
+<br>
 
 ## 路线图
 
 - [x] 需求拆解、流程图、AI 出题、AI 写判分标准，每步人确认
 - [x] 规则裁判 + 带证据的 LLM 裁判，k 次运行，五项门禁
 - [x] 人工复核裁判、人机一致率、误放 / 误杀
-- [x] AI 归因、一个错扩成一类题、Bad Case 台账
-- [x] 没写完的题 AI 自动补全
+- [x] AI 归因、一个错扩成一类题、Bad Case 台账；没写完的题 AI 补全
 - [ ] 在线巡检：定时跑黄金集，低于阈值报警
 - [ ] 线上 Bad Case 自动收集（点踩、重复提问、转人工）
 - [ ] 多人协作与权限
 
 欢迎提 Issue 和 PR。
 
----
+<br>
 
-## License
+<div align="center">
 
-[MIT](LICENSE) © 2026 chusimin
+<sub>MIT License © 2026 chusimin</sub>
+
+</div>
