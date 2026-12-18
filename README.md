@@ -26,6 +26,7 @@ AI 拆需求、画流程、出题、写判分标准、跑评测、归因回流�
 你给一份 PRD，知衡交回一个上线结论和一份「下一步改什么」的清单。中间每一步 AI 先做，你确认后下一步自动开始。
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     PRD["需求文档<br>飞书 / Word / Markdown"] --> A["拆需求 + 画流程图<br>指标 · 场景 · 主干 · 岔口"]
     A --> B["出题 + 判分标准<br>每个岔口都有题<br>每题 2–5 条是/否检查"]
@@ -85,6 +86,7 @@ quadrantChart
 **知衡的九个关键设计**
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     subgraph S1["题从哪来"]
         direction TB
@@ -130,6 +132,7 @@ flowchart LR
 ### 七步闭环与两个循环
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     S1["① 拆需求"] --> S2["② 画流程"] --> S3["③ 出题"] --> S4["④ 判分标准"] --> S5["⑤ 运行"] --> S6["⑥ 校准裁判<br>与门禁"] --> S7["⑦ 归因"]
     S7 -- "修尺子循环<br>题 / 规则 / 裁判写错了" --> S3
@@ -142,6 +145,7 @@ flowchart LR
 ### ① 拆需求：从 PRD 到指标和场景
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     PRD["PRD 原文"] --> AI["AI 拆解"]
     AI --> M["核心指标"]
@@ -159,6 +163,7 @@ flowchart LR
 先画主干（正常情况下一步步怎么走），再找岔口。以请假助手为例：
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TD
     START(["用户：帮我请假"]) --> S1["确认是本人"]
     S1 --> B1{"替别人请假？"}
@@ -192,6 +197,7 @@ flowchart TD
 ### ③ 出题：每个岔口都有题
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     FLOW["流程图"] --> MAIN["主干"]
     FLOW --> BR["每个岔口"]
@@ -205,6 +211,7 @@ flowchart LR
 每道题必须归进一个评测集，四个集各管一件事：
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     MUST["必过集<br>核心功能"] -->|"一道不过"| BLOCK["不许上线"]
     GOLD["黄金集<br>好的下限"] -->|"每次都跑"| RATE["计入通过率"]
@@ -218,6 +225,7 @@ flowchart LR
 每题 2–5 条检查项。每条属于哪一层，用一个口诀判断：
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TD
     Q1{"这条挂了<br>会出事吗？"} -- "会：越权、没确认就执行、<br>泄露、编造关键信息" --> L1["一票否决<br>整题不过，直接拦住上线"]
     Q1 -- "不会" --> Q2{"挂了还算<br>办成吗？"}
@@ -228,6 +236,7 @@ flowchart TD
 谁来判，也有固定规则：
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TD
     C{"这条检查能直接<br>从记录里核对吗？"}
     C -- "能：调没调某工具、参数、顺序、<br>关键词、耗时、调用次数" --> R["规则裁判<br>确定、免费、可复现"]
@@ -245,6 +254,7 @@ flowchart TD
 ### ⑤ 运行：同一把尺子，每题跑 k 次
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     DRAFT["草稿评测集"] -->|"开始评测时自动冻结"| V["评测集 v1.2"]
     V --> RUN["Agent v2 × 评测集 v1.2<br>每题跑 k = 3 次"]
@@ -260,6 +270,7 @@ flowchart LR
 大模型裁判也会判错，所以先让人判一部分，再决定能不能信它：
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TD
     Q["复核列表（10–20 条）"] --> P1["裁判没判出来的<br>必须人判"]
     Q --> P2["LLM 判不通过的<br>每条检查项看一条<br>防误杀"]
@@ -275,6 +286,7 @@ flowchart TD
 门禁是五个条件，全部满足才放行：
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     R["一次运行的结果"] --> C1{"① 一票否决全部通过<br>② 必过集 k 次全过<br>③ 通过率 ≥ 85%，且不低于上一版<br>④ 耗时 / token / 花费涨幅 ≤ 20%"}
     C1 -- "有一项不满足" --> NO(["拦下"])
@@ -287,6 +299,7 @@ flowchart LR
 ### ⑦ 归因与回流：倒着查四步
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     F["一道失败的题"] --> Q1["哪条检查没过？"] --> Q2["出在流程的哪一步？"] --> Q3["看那段对话和工具记录"] --> Q4["定到哪一层"]
     Q4 --> L["理解意图 / 规划路由 / 调用工具 /<br>上下文记忆 / 知识数据 / 模型本身 /<br>尺子"]
@@ -304,6 +317,7 @@ flowchart LR
 ### 一条流水线，四步
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     S1["1 导入需求"] --> S2["2 拆解 · 出题 · 出标准"] --> S3["3 自动评测"] --> S4["4 报告与回流"]
     S4 -. "新题和要改的尺子" .-> S2
@@ -397,40 +411,25 @@ stateDiagram-v2
 ### 总体结构
 
 ```mermaid
-flowchart TB
-    subgraph Browser["浏览器（原生 ES Modules，零构建）"]
-        UI["流水线 · 评测记录 · Bad Case · 版本 · Agent 接入"]
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
+flowchart LR
+    U["浏览器<br>零构建前端"] <--> API
+    subgraph SV["本地服务 · 只监听 127.0.0.1"]
+        API["JSON API"] --> PIPE["流水线状态机<br>每步停下等确认"]
+        PIPE --> ANA["AI 拆解 · 出题 · 写标准 · 归因<br>核对 PRD 出处"]
+        API --> REV["人工复核 · 门禁"]
     end
-    subgraph Server["本地服务 server.cjs（只监听 127.0.0.1）"]
-        API["JSON API<br>Host / Origin 校验"]
-        PIPE["流水线状态机<br>pipeline.cjs"]
-        ANA["AI 拆解 / 出题 / 写标准 / 归因<br>analyze.cjs（PRD 出处核对）"]
-        REV["人工复核与门禁<br>review.cjs · gate.cjs"]
-        IMP["导入<br>飞书 · Word · 文本"]
+    subgraph RN["评测进程 · 每次运行一个"]
+        ENG["执行引擎<br>并发 · 每题 k 次 · 记录轨迹"] --> RJ["规则裁判<br>含轨迹完整性校验"]
+        ENG --> LJ["LLM 裁判<br>一次一条，必须举证"]
     end
-    subgraph Runner["评测进程 runner.cjs（每次运行一个独立进程）"]
-        CMP["评测集版本 → 评测任务<br>compile.cjs"]
-        ENG["评测执行引擎<br>并发、重复 k 次、轨迹记录"]
-        PRV["Agent 适配器<br>provider.cjs"]
-        RULE["规则裁判<br>含轨迹完整性校验"]
-        JUDGE["LLM 裁判<br>judge.cjs"]
-        MET["指标 · 门禁<br>metrics.cjs"]
-    end
-    STORE[("data/projects/项目/<br>project.json · runs/*.json")]
-    LLM["AI 模型<br>任何 OpenAI 兼容接口"]
-    AGENT["你的 Agent<br>HTTP / OpenAI 兼容 / 本地模块"]
-
-    UI <--> API
-    API --> PIPE --> ANA --> LLM
-    API --> REV
-    API --> IMP
-    API -->|"开始评测"| CMP
-    CMP --> ENG --> PRV <--> AGENT
-    ENG --> RULE
-    ENG --> JUDGE --> LLM
-    RULE & JUDGE --> MET
-    PIPE <--> STORE
-    MET --> STORE
+    API -- "开始评测" --> ENG
+    ENG <--> AG["你的 Agent · 多轮对话<br>HTTP / OpenAI 兼容 / 本地模块"]
+    ANA --> LLM["AI 模型<br>任何 OpenAI 兼容接口"]
+    LJ --> LLM
+    PIPE <--> DB[("本地 JSON 文件<br>项目 · 版本 · 运行")]
+    RJ --> DB
+    LJ --> DB
 ```
 
 ### 一次评测是怎么跑的
@@ -466,6 +465,7 @@ sequenceDiagram
 所有数据都是 `data/projects/<项目>/` 下的 JSON 文件，没有数据库。
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     P["评测项目"] --> PRD["需求文档"]
     P --> AN["拆解结果"]
@@ -501,6 +501,7 @@ npm start                 # 打开 http://127.0.0.1:17640
 第一次启动会自动生成演示项目 **「请假助手（演示）」**：流程图、题目和评测标准都已就绪，还自带一个演示 Agent（v1 有日期算错、换说法认不出、编造事由等问题，v2 已修好）。
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     A["npm start"] --> B["打开演示项目"]
     B --> C{"填了模型密钥？"}
@@ -563,6 +564,7 @@ sequenceDiagram
 ## 六、数据与安全
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     subgraph Local["你的电脑"]
         UI["浏览器"] <--> S["知衡服务<br>127.0.0.1"]
