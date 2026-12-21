@@ -2,15 +2,16 @@
 // Every stage has the same frame: stepper on top, content, and a fixed action bar whose
 // primary button is always bottom-right; 上一步 / 重新生成 are always bottom-left.
 import { S, SCHEMA, api, esc, field, area, pick, save, flush, hooks, toast, go, tag, drawer, setTag, issuesList, LAYER_CLS, nextId, scenes, sceneById, pct, ms, fmtTime, verdictCls, dots, statusDot } from "../core.js";
+import { icon } from "../ui/icons.js";
 import { flowchart } from "../ui/flowchart.js";
 
-const STAGES = [
+export const STAGES = [
   ["import", "导入需求"],
-  ["design", "拆解 · 出题 · 出标准"],
+  ["design", "设计用例"],
   ["run", "自动评测"],
   ["report", "报告与回流"],
 ];
-const STATE_TEXT = { todo: "未开始", running: "AI 处理中", review: "待你确认", done: "已完成", error: "出错了" };
+const STATE_TEXT = { todo: "未开始", running: "处理中", review: "待你确认", done: "已完成", error: "出错了" };
 const TYPE_FOR_BRANCH = { 该问: "缺信息", 该停: "边界", 该拒绝: "红线", 该转交: "边界", 条件分支: "正常", 提前结束: "正常" };
 const LAYER_HINT = { 一票否决: "挂了会出事：整题不过，直接拦住上线", 成功必需: "挂了就不算办成", 质量诊断: "挂了也算办成，只用来找改进点" };
 const sel = { scene: null, node: null, case: null };
@@ -19,10 +20,12 @@ let stage = null,
   importTab = "feishu",
   importOpen = false,
   pendingFile = null,
+  importDraft = {},
+  activeProject = null,
   armed = null, // two-click actions
   timer = null,
   runInfo = null,
-  quick = { name: "", version: "v1", url: "", outputPath: "reply", toolCallsPath: "tool_calls", keyEnv: "" },
+  quick = {},
   probe = null,
   scrollGroup = false,
   scrollCase = false,
@@ -44,22 +47,22 @@ const st = (k) => pl()[k] || { state: "todo" };
 const busy = (p = P()) => !!p.aiRunning || p.pipeline?.run?.state === "running";
 const host = (u) => String(u || "").replace(/^https?:\/\//, "").split("/")[0] || "未配置";
 const errors = (c, withChecks) => SCHEMA.validateCase(c, { checks: withChecks }).filter((i) => i.level === "error");
-const stateOf = (k) => (k === "design" ? designState() : k === "report" && st("triage").state === "running" ? "running" : st(k).state);
-function defaultStage() {
+export const stateOf = (k) => (k === "design" ? designState() : k === "report" && st("triage").state === "running" ? "running" : st(k).state);
+export function defaultStage() {
   const order = STAGES.map(([k]) => k);
   return order.find((k) => stateOf(k) === "running") || order.find((k) => stateOf(k) !== "done") || "report";
 }
 
 /* ---------------- shared frame ---------------- */
 function stepper() {
-  return `<div class="pstepper">${STAGES.map(([k, label], i) => {
+  return `<div class="pstepper" role="group" aria-label="评测步骤">${STAGES.map(([k, label], i) => {
     const s = stateOf(k);
-    const sub = k === "design" && s !== "done" && curSub() ? SUB.find((x) => x[0] === curSub())[1] + " " : "";
-    return `<button class="pstep ${k === stage ? "on" : ""} s-${s}" data-act="stage" data-id="${k}"><i>${s === "done" ? "✓" : s === "running" ? '<span class="spinner light"></span>' : i + 1}</i><span><b>${label}</b><small>${sub}${STATE_TEXT[s] || ""}${k === "design" && st("analyze").stale ? " · 需重做" : ""}</small></span></button>`;
+    const sub = k === "design" && s !== "done" && s !== "todo" && curSub() ? SUB.find((x) => x[0] === curSub())[1] + " " : "";
+    return `<button class="pstep ${k === stage ? "on" : ""} s-${s}" data-act="stage" data-id="${k}" ${k === stage ? 'aria-current="step"' : ""}><i>${s === "done" ? icon("check") : s === "running" ? '<span class="spinner light"></span>' : i + 1}</i><span><b>${label}</b><small>${sub}${STATE_TEXT[s] || ""}${k === "design" && st("analyze").stale ? " · 需重做" : ""}</small></span></button>`;
   }).join('<span class="psep"></span>')}</div>`;
 }
 function frame({ title, desc, sub = "", body, left = "", caption = "", primary = "", ask = "" }) {
-  return `${stepper()}<div class="stagehead"><h1>${title}</h1><p>${desc}</p>${sub}</div><div class="stagebody">${body}</div>
+  return `${stepper()}<div class="stagehead"><h1>${title}</h1><p>${desc}</p>${sub}</div><div class="stagebody stage-${stage}">${body}</div>
 <div class="actionbar">${err ? `<div class="ab-err"><b>${esc(err.msg.split("：")[0])}</b>${(err.blockers || []).slice(0, 6).map((b, i) => `<button class="link" data-act="jumpIssue" data-i="${i}">${esc(b.msg)}</button>`).join("")}${(err.blockers || []).length > 6 ? `<small>还有 ${err.blockers.length - 6} 处</small>` : ""}<button class="link push" data-act="dismissErr">知道了</button></div>` : ""}
 ${ask ? `<div class="ab-ask">${ask}</div>` : ""}<div class="ab-row"><div class="ab-left">${left}</div><div class="ab-caption">${caption}</div><div class="ab-right">${primary}</div></div></div>`;
 }
@@ -74,15 +77,24 @@ function progressCard(s, title) {
 <p class="faint">可以先离开这个页面。处理完会停在这一步，等你确认。</p></div>`;
 }
 const errorCard = (s) => `<div class="note red"><b>这一步没有完成：</b>${esc(s.error || "未知错误")}</div>`;
+// A late reply belongs to the project that initiated it, even while the user navigates.
+let view = 0;
+function requireCurrent(token) {
+  if (token !== view) throw Object.assign(Error("已离开该页面"), { shown: true });
+}
 async function call(path, body) {
+  const token = view;
   await flush();
+  requireCurrent(token);
   err = null;
   try {
     const r = await api("projects/" + P().id + "/" + path, { method: "POST", body: body || {} });
+    requireCurrent(token);
     if (r.id === P().id) S.project = r;
     else if (r.project) S.project = r.project;
     return r;
   } catch (e) {
+    requireCurrent(token);
     err = { msg: e.message, blockers: e.data?.blockers || [] };
     hooks.refresh();
     throw Object.assign(e, { shown: true });
@@ -118,35 +130,39 @@ function sceneTabs(mark) {
 // The current document is the page. Replacing it is a side action with its own buttons
 // inside the same panel; the primary button never depends on it.
 function importerForm(replacing) {
-  const tabs = { feishu: "飞书文档", file: "上传文件", paste: "粘贴文本" };
-  return `<div class="seg-tabs">${Object.entries(tabs).map(([k, t]) => `<button class="${importTab === k ? "on" : ""}" data-act="importTab" data-id="${k}">${t}</button>`).join("")}</div>
+  const tabs = { feishu: ["飞书文档", "globe"], file: ["上传文件", "upload"], paste: ["粘贴文本", "file"] };
+  return `<div class="seg-tabs">${Object.entries(tabs).map(([k, [title, glyph]]) => `<button class="${importTab === k ? "on" : ""}" data-act="importTab" aria-pressed="${importTab === k}" data-id="${k}">${icon(glyph)}${title}</button>`).join("")}</div>
 ${
   importTab === "feishu"
-    ? `<label class="f gap-s">飞书文档链接<input id="feishuUrl" placeholder="https://xxx.feishu.cn/docx/… 或 /wiki/…"></label><p class="faint">用这台电脑上 lark-cli 登录的飞书身份只读访问，表格会自动转成文字表格。文档只保存在本机。</p>`
+    ? `<label class="f gap-s">飞书文档链接<input id="feishuUrl" value="${esc(importDraft.feishuUrl)}" placeholder="https://xxx.feishu.cn/docx/… 或 /wiki/…"></label><p class="hint">使用本机已登录的 lark-cli 账号只读访问文档，表格将转为文本。</p>`
     : importTab === "file"
-      ? `<div class="row gap-s"><label class="btn">选择文件<input type="file" id="prdFile" accept=".docx,.md,.markdown,.txt" hidden></label><span class="${pendingFile ? "" : "mut"}">${pendingFile ? "已选：" + esc(pendingFile.name) : "支持 .docx（飞书可导出为 Word）、.md、.txt"}</span></div>`
-      : `<label class="f gap-s">文档名称<input id="pasteName" placeholder="例如：客服退款助手 PRD"></label><label class="f gap-s">正文<textarea id="pasteText" rows="10" placeholder="把 PRD 正文粘贴到这里"></textarea></label>`
+      ? `<label class="upload-zone">${icon("upload")}<b>${pendingFile ? esc(pendingFile.name) : "点击选择文件"}</b><small>支持 Word (.docx)、Markdown 和纯文本</small><input type="file" id="prdFile" accept=".docx,.md,.markdown,.txt"></label>`
+      : `<label class="f gap-s">文档名称<input id="pasteName" value="${esc(importDraft.pasteName)}" placeholder="例如：客服退款助手 PRD"></label><label class="f gap-s">正文<textarea id="pasteText" rows="9" placeholder="粘贴至少 10 个字符的需求正文">${esc(importDraft.pasteText)}</textarea></label>`
 }${importErr ? `<p class="inline-err">${esc(importErr)}</p>` : ""}${replacing ? `<div class="row gap"><button class="dark" data-act="importGo">用这份文档替换</button><button data-act="importClose">取消，保留原文档</button><small class="mut">替换后流程图要重新拆解</small></div>` : ""}`;
 }
 function stImport() {
   const p = P(),
     has = !!p.prd?.text,
     an = p.analysis;
-  const consent = `<label class="consent"><input type="checkbox" id="consentBox" ${pl().consent ? "checked" : ""}><span><b>允许把需求文档发送给 AI 模型</b><small>发送到 ${esc(host(p.analyzer?.baseUrl))}（${esc(p.analyzer?.model)}），用于拆解、出题、出标准和归因。每一步做完都会停下来等你确认。</small></span></label>`;
-  const tools = `<details class="fold"><summary>Agent 的工具清单 <small>${p.tools?.length ? p.tools.length + " 个" : "可选：填了 AI 写的规则能直接核对工具和参数"}</small></summary><div class="gap-s">${area("tools", { rows: 4, type: "lines", ph: "一行一个，可写参数，例如\nsubmit_leave_request(employee, type, start_date, days)\nget_order(order_id)" })}</div></details>`;
-  const common = { title: "第 1 步 · 导入需求", desc: "把 PRD 交给知衡：飞书链接、Word 文件或直接粘贴。导入后 AI 自动拆解，结果会停下来等你确认。" };
+  const options = `<div class="panel import-options">
+    <section><div class="row"><h2 class="pipe-heading">${icon("cpu")}AI 拆解</h2><a class="push" href="#/${p.id}/settings/models">模型设置 →</a></div>
+      <label class="consent"><input type="checkbox" id="consentBox" ${pl().consent ? "checked" : ""}><span><b>允许把需求文档发送给 AI 模型</b><small>用于拆解需求、生成用例和标准，以及分析失败原因。每一步都需要你确认。</small></span></label>
+      <div class="model-info"><small>模型</small><b>${esc(p.analyzer?.model || "未配置")}</b><small>服务地址</small><b>${esc(host(p.analyzer?.baseUrl))}</b></div></section>
+    <section><details class="fold"><summary>Agent 工具清单 <small>${p.tools?.length ? p.tools.length + " 个" : "可选"}</small></summary><p class="hint">每行填写一个工具名和参数，方便 AI 生成工具调用检查项。</p>${area("tools", { rows: 4, type: "lines", ph: "submit_leave_request(employee, type, start_date, days)\nget_order(order_id)" })}</details></section>
+  </div>`;
+  const common = { title: "导入需求", desc: "从飞书、文件或文本导入需求文档。授权后，羽测会自动提取场景并生成流程图。" };
   if (!has)
     return frame({
       ...common,
-      body: `<div class="panel"><section><h2>选择导入方式</h2>${importerForm(false)}</section><section>${consent}</section><section>${tools}</section></div>`,
-      caption: pl().consent ? "导入后自动开始拆解" : "勾选允许发送后，导入会自动开始拆解",
-      primary: `<button class="primary" data-act="importGo">${pl().consent ? "导入，开始 AI 拆解 →" : "导入文档 →"}</button>`,
+      body: `<div class="pipeline-grid"><div class="panel"><section><h2 class="pipe-heading">${icon("book")}需求文档</h2>${importerForm(false)}</section></div>${options}</div>`,
+      caption: pl().consent ? "导入后自动开始拆解" : "当前仅导入文档，暂不发送给模型",
+      primary: `<button class="primary" data-act="importGo">${pl().consent ? "导入并拆解 →" : "导入文档 →"}</button>`,
     });
   const src = p.prd.source || {};
-  const doc = `<section><div class="row"><h2 class="grow">${esc(p.prd.name)}</h2>${src.type === "feishu" ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">打开飞书原文 ↗</a>` : ""}${importOpen ? "" : '<button class="link" data-act="importOpen">更换文档</button>'}</div>
+  const doc = `<section><div class="row"><h2 class="pipe-heading grow">${icon("file")}${esc(p.prd.name)}</h2>${src.type === "feishu" ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">打开飞书原文 ↗</a>` : ""}${importOpen ? "" : '<button class="link" data-act="importOpen">更换文档</button>'}</div>
 <p class="mut">${{ feishu: "飞书文档", docx: "Word 文件", text: "文本" }[src.type] || "文本"} · ${p.prd.text.split("\n").length} 行 · ${p.prd.text.length.toLocaleString()} 字${src.fetchedAt ? " · 导入于 " + fmtTime(src.fetchedAt) : ""}</p>
 ${/<table/i.test(p.prd.text) ? `<p class="warn gap-s">文档里的表格还是网页代码格式（旧版导入）。点「更换文档」重新导入一次，拆解和出处会更准。</p>` : ""}
-${importOpen ? `<div class="replace gap">${importerForm(true)}</div>` : `<details class="fold gap-s"><summary>预览原文</summary><div class="prd gap-s" style="max-height:420px">${p.prd.text.split("\n").map((l, i) => `<div><span class="ln">${i + 1}</span><span>${esc(l) || " "}</span></div>`).join("")}</div></details>`}</section>`;
+${importOpen ? `<div class="replace gap">${importerForm(true)}</div>` : `<details class="fold gap-s" open><summary>预览原文</summary><div class="prd gap-s" style="max-height:260px">${p.prd.text.split("\n").map((l, i) => `<div><span class="ln">${i + 1}</span><span>${esc(l) || " "}</span></div>`).join("")}</div></details>`}</section>`;
   let primary, caption;
   if (an.scenes.length && !st("analyze").stale) {
     primary = `<button class="primary" data-act="stage" data-id="design">下一步：看流程图 →</button>`;
@@ -155,7 +171,7 @@ ${importOpen ? `<div class="replace gap">${importerForm(true)}</div>` : `<detail
     primary = `<button class="primary" data-act="startAnalyze" ${pl().consent ? "" : "disabled"}>${an.scenes.length ? "用这份文档重新拆解 →" : "开始 AI 拆解 →"}</button>`;
     caption = pl().consent ? "AI 拆解约 15–60 秒" : "先勾选「允许把需求文档发送给 AI 模型」";
   }
-  return frame({ ...common, body: `<div class="panel">${doc}<section>${consent}</section><section>${tools}</section></div>`, caption, primary });
+  return frame({ ...common, body: `<div class="pipeline-grid"><div class="panel">${doc}</div>${options}</div>`, caption, primary });
 }
 
 /* ---------------- ② 拆解 · 出题 · 出标准：同一个工作台 ---------------- */
@@ -399,8 +415,8 @@ function stDesign() {
   const an = P().analysis,
     s0 = st("analyze");
   const common = {
-    title: "第 2 步 · 拆解、出题、出标准",
-    desc: "一张流程图上做完三件事：AI 拆出流程 → 给主干和每个岔口出题 → 给每道题写评测标准。每做完一件停下来等你确认，下一件自动开始。",
+    title: "设计用例",
+    desc: "按场景核对流程图、用例和评测标准。确认当前项后，AI 会继续下一项。",
     sub: subflow(),
   };
   if (!an.scenes.length) {
@@ -410,7 +426,7 @@ function stDesign() {
       body: s0.state === "running" ? progressCard(s0, "AI 正在拆解需求") : (s0.state === "error" ? errorCard(s0) : "") + `<div class="empty"><h3>还没有流程图</h3><p>导入需求文档后，AI 会自动拆出场景和流程图。</p></div>`,
       left: back("import"),
       caption: s0.state === "running" ? "约 15–60 秒，做完会停下来等你确认" : P().prd?.text ? (pl().consent ? "" : "先在第 1 步勾选允许发送") : "先导入需求文档",
-      primary: s0.state === "running" ? `<button class="primary" disabled>AI 拆解中…</button>` : `<button class="primary" data-act="startAnalyze" ${can ? "" : "disabled"}>开始 AI 拆解 →</button>`,
+      primary: s0.state === "running" ? `<button class="primary" disabled>AI 拆解中…</button>` : can ? `<button class="primary" data-act="startAnalyze">开始 AI 拆解 →</button>` : `<button class="primary" data-act="stage" data-id="import">${P().prd?.text ? "查看导入设置" : "导入需求"} →</button>`,
     });
   }
   resolve(S.route.arg2);
@@ -438,11 +454,11 @@ function stDesign() {
   });
 }
 
-/* ---------------- ⑤ 自动评测 ---------------- */
+/* ---------------- ③ 自动评测 ---------------- */
 function stRun() {
   const s0 = st("run"),
     p = P();
-  const common = { title: "第 3 步 · 自动评测", desc: "选好要评测的 Agent，知衡会把确认过的题和评测标准发布成一个版本（同一把尺子），每题跑 k 次，跑完自动进入报告。" };
+  const common = { title: "自动评测", desc: "选好版本和参数，评测完成后自动打开报告。" };
   if (s0.state === "running") {
     const pr = runInfo?.progress || { done: 0, total: 1 };
     return frame({ ...common, body: `<div class="card progresscard"><div class="row"><span class="spinner"></span><b>正在评测：${esc(runInfo?.agentLabel || "")}</b>${runInfo ? tag("评测集 v" + runInfo.suiteVersion, "navy") : ""}</div><div class="bar big gap-s"><i style="width:${pr.total ? Math.round((100 * pr.done) / pr.total) : 5}%"></i></div><p class="mut" id="progressText">${pr.done} / ${pr.total} 次 · 跑完自动进入报告</p></div>`, left: `<button data-act="stopRun">停止评测</button>`, primary: `<button class="primary" disabled>评测中…</button>` });
@@ -452,30 +468,67 @@ function stRun() {
   runOpts.agentId = usable.some((a) => a.id === runOpts.agentId) ? runOpts.agentId : usable.at(-1)?.id || null;
   const probeNote = probe ? `<div class="note ${probe.ok ? (probe.hasTrajectory ? "green" : "amber") : "red"} gap-s">${probe.ok ? (probe.hasTrajectory ? "✓ 连通，并返回了工具调用记录，可以核对工具和参数。" : "连通了，但没有返回工具调用记录：工具类规则会判失败。") + " 回复：" + esc(String(probe.output).slice(0, 120)) : "连不上：" + esc(probe.error)}</div>` : "";
   const agentCard = p.agents.length
-    ? `<div class="card"><div class="row"><h2>要评测的 Agent</h2><span class="push"></span><a href="#/${p.id}/agents">管理 Agent →</a></div><div class="gap-s">${p.agents
-        .map((a) => {
-          const issue = SCHEMA.agentIssue(a);
-          return `<label class="radio ${a.id === runOpts.agentId ? "on" : ""} ${issue ? "off" : ""}"><input type="radio" name="agent" value="${esc(a.id)}" ${a.id === runOpts.agentId ? "checked" : ""} ${issue ? "disabled" : ""}><span><b>${esc(a.name || "未命名")} ${esc(a.version)}</b><small>${esc({ http: "HTTP 接口", openai: "OpenAI 兼容", module: "本地模块" }[a.adapter] || a.adapter)}${a.note ? " · " + esc(a.note) : ""}${issue ? ` · <span class="warn">${issue}</span> <a href="#/${p.id}/agents/${esc(a.id)}">去配置 →</a>` : ""}</small></span></label>`;
-        })
-        .join("")}</div>${probeNote}</div>`
-    : `<div class="card"><h2>接入要评测的 Agent</h2><p class="mut">Agent 需要提供一个 HTTP 接口：知衡发 { message, history, context }，Agent 回 { reply, tool_calls }。要核对工具和参数，必须返回 tool_calls。</p>
+    ? `<section><div class="row"><h2 class="pipe-heading">${icon("agents")}选择 Agent</h2><a class="push" href="#/${p.id}/agents">管理 Agent →</a></div>
+      <div class="run-agents">${p.agents.map((a) => {
+        const issue = SCHEMA.agentIssue(a);
+        const selected = a.id === runOpts.agentId;
+        const adapter = { http: "HTTP 接口", openai: "OpenAI 兼容", module: "本地模块" }[a.adapter] || a.adapter;
+        return `<label class="radio ${selected ? "on" : ""} ${issue ? "off" : ""}">
+          <input type="radio" name="agent" value="${esc(a.id)}" ${selected ? "checked" : ""} ${issue ? "disabled" : ""}>
+          <span class="grow"><span class="row"><b>${esc(a.name || "未命名")}</b>${tag(a.version, selected ? "blue" : "")}<small class="push">${esc(adapter)}</small></span>
+            ${a.note ? `<small class="agent-note">${esc(a.note)}</small>` : ""}
+            ${issue ? `<small class="warn">${esc(issue)} <a href="#/${p.id}/agents/${esc(a.id)}">去配置 →</a></small>` : ""}
+          </span></label>`;
+      }).join("")}</div>${probeNote}</section>`
+    : `<section><h2 class="pipe-heading">${icon("agents")}接入 Agent</h2><p class="mut">羽测通过 HTTP 发送 message、history 和 context。Agent 需返回 reply，核对工具和参数时还需返回 tool_calls。</p>
 <div class="fields gap-s"><label class="f">名称<input id="qName" value="${esc(quick.name)}" placeholder="例如：可研报告助手"></label><label class="f">版本<input id="qVersion" value="${esc(quick.version)}"></label><label class="f wide">接口地址<input id="qUrl" value="${esc(quick.url)}" placeholder="https://your-agent/api/chat"></label><label class="f">回复字段<input id="qOut" value="${esc(quick.outputPath)}"></label><label class="f">工具调用字段<input id="qTools" value="${esc(quick.toolCallsPath)}"></label><label class="f">密钥环境变量名（可选）<input id="qKey" value="${esc(quick.keyEnv)}" placeholder="AGENT_API_KEY"></label></div>
-<div class="row gap-s"><button data-act="quickTest">保存并测试连通</button><small class="mut">更多接入方式（OpenAI 兼容、本地模块）在 <a href="#/${p.id}/agents">Agent 接入</a></small></div>${probeNote}</div>`;
-  const all = cases().filter((c) => sceneById(c.scene) || c.set);
-  const ch = p.draftChanges || {};
-  const changed = !p.versions.length || ch.added?.length || ch.modified?.length || ch.removed?.length;
-  const ver = changed ? "v" + p.nextVersion + "（新发布）" : "v" + p.versions.at(-1).version;
-  const llm = all.reduce((n, c) => n + c.checks.filter((k) => k.judge === "llm").length, 0);
-  const agent = p.agents.find((a) => a.id === runOpts.agentId);
-  const plan = `<div class="card"><h2>怎么跑</h2><div class="fields gap-s"><label class="f">每题跑几次（k）<input type="number" id="runK" min="1" max="10" value="${runOpts.k}"></label><label class="f">裁判<select id="runJudge"><option value="full" ${runOpts.judgeMode === "full" ? "selected" : ""}>规则 + LLM 裁判</option><option value="rules" ${runOpts.judgeMode === "rules" ? "selected" : ""}>只用规则（不花钱，不能作为上线依据）</option></select></label></div>
-<ol class="plan gap-s"><li>发布评测集 <b>${ver}</b>：${all.length} 道题，${all.reduce((n, c) => n + c.checks.length, 0)} 条规则</li><li>用 <b>${esc(agent ? agent.name + " " + agent.version : "（先选择 Agent）")}</b> 每题跑 <b id="planK">${runOpts.k}</b> 次，约调用 Agent ${all.reduce((n, c) => n + c.turns.length, 0) * runOpts.k} 次${runOpts.judgeMode === "full" ? "，LLM 裁判约 " + llm * runOpts.k + " 次（" + esc(p.judge.model) + "）" : ""}</li><li>跑完算门禁：一票否决全过 · 必过集全过 · 通过率 ≥ ${Math.round((p.gate?.passRate ?? 0.85) * 100)}% 且不低于上一版 · 耗时花费不变差</li></ol></div>`;
+<div class="row gap-s"><button data-act="quickTest">保存并测试连通</button><small class="mut">更多接入方式（OpenAI 兼容、本地模块）在 <a href="#/${p.id}/agents">Agent 接入</a></small></div>${probeNote}</section>`;
+  const agent = usable.find((a) => a.id === runOpts.agentId);
+  const full = runOpts.judgeMode === "full";
+  const params = `<section><h2 class="pipe-heading">${icon("sliders")}执行参数</h2>
+    <div class="run-params">
+      <label class="f">每条用例执行次数（k）<input type="number" id="runK" min="1" max="10" value="${runOpts.k}"></label>
+      <label class="f">裁判模式<select id="runJudge"><option value="full" ${full ? "selected" : ""}>规则 + LLM 裁判</option><option value="rules" ${full ? "" : "selected"}>只用规则</option></select></label>
+    </div>
+    <p class="hint">${full ? `LLM 裁判使用 ${esc(p.judge.model)}，请在<a href="#/${p.id}/settings/models">项目设置</a>核对模型配置。` : "跳过 LLM 检查项，待核结果不能作为上线依据。"}</p>
+  </section>`;
   return frame({
     ...common,
-    body: (s0.state === "error" ? errorCard(s0) : "") + (ready ? "" : '<div class="note amber">还有题目或评测标准没确认，先完成上一步。</div>') + agentCard + plan,
+    body: (s0.state === "error" ? errorCard(s0) : "") + (ready ? "" : '<div class="note amber">请先在上一步完成用例和评测标准。</div>') +
+      `<div class="pipeline-grid"><div class="panel">${agentCard}${params}</div>${runSummary(agent, full)}</div>`,
     left: back("design"),
-    caption: agent ? "" : p.agents.length ? "选一个已配置好接口的 Agent" : "先接入要评测的 Agent",
-    primary: `<button class="primary" data-act="startRun" ${agent && ready ? "" : "disabled"}>开始评测 →</button>`,
+    caption: agent ? (pl().consent ? "已授权 AI，配置密钥后将自动分析失败用例" : "") : p.agents.length ? "请选择已配置的 Agent" : "请先接入 Agent",
+    primary: `<button class="primary" data-act="startRun" ${agent && ready ? "" : "disabled"}>${icon("play")}开始评测</button>`,
   });
+}
+function runSummary(agent, full) {
+  const p = P(), all = cases(), ch = p.draftChanges || {};
+  const changed = !p.versions.length || ch.added?.length || ch.modified?.length || ch.removed?.length;
+  const version = changed ? p.nextVersion : p.versions.at(-1).version;
+  const checks = all.flatMap((c) => c.checks || []);
+  const llm = full ? checks.filter((k) => k.judge === "llm").length : 0;
+  const turns = all.reduce((n, c) => n + (c.turns?.length || 0), 0);
+  const times = (n) => `<span data-per-run="${n}">${n * runOpts.k}</span>`;
+  return `<div class="panel run-summary"><section>
+    <div class="row"><h2 class="pipe-heading">${icon("report")}运行摘要</h2><a class="push" href="#/${p.id}/versions">${changed ? "将发布" : "评测集"} v${esc(version)}</a></div>
+    <div class="run-totals" aria-live="polite">
+      <div><strong>${all.length}</strong>用例数</div>
+      <div><strong>${checks.length}</strong>检查项</div>
+      <div><strong>${times(all.length)}</strong>执行次数</div>
+    </div>
+    <dl class="run-facts">
+      <dt>当前 Agent</dt><dd>${agent ? esc(agent.name + " " + agent.version) : "未选择"}</dd>
+      <dt>预计调用 Agent</dt><dd>${times(turns)} 次</dd>
+      <dt>预计调用 LLM 裁判</dt><dd>${times(llm)} 次</dd>
+    </dl>
+  </section><section>
+    <div class="row"><h2 class="pipe-heading">${icon("shield")}上线门禁</h2><a class="push" href="#/${p.id}/settings/gate">调整阈值 →</a></div>
+    <ul class="run-gates">
+      <li>一票否决项和必过集全部通过</li>
+      <li>通过率 ≥ ${Math.round((p.gate?.passRate ?? 0.85) * 100)}%，且不低于基线</li>
+      <li>耗时、Token 和费用涨幅 ≤ ${Math.round((p.gate?.maxIncrease ?? 0.2) * 100)}%</li>
+    </ul>
+  </section></div>`;
 }
 
 /* ---------------- ④ 报告与回流 ---------------- */
@@ -543,11 +596,16 @@ function stReport() {
     tri = st("triage"),
     p = P();
   const STEPS = [["review", "复核裁判"], ["triage", "AI 归因"], ["loop", "回流"]];
-  const common = { title: "第 4 步 · 报告与回流", desc: "评测跑完，AI 会自动给失败的题归因。你在这一页复核 LLM 裁判的判分、确认每道题的去向；新题和要改的尺子回到第 2 步。" };
+  const common = { title: "报告与回流", desc: "复核判分，分析失败原因，再把新增用例和需要修改的标准送回第 2 步。" };
   const runId = s0.runId || st("run").runId;
-  if (!runId || s0.state === "todo") return frame({ ...common, body: `<div class="empty"><h3>还没有评测结果</h3><p>评测跑完会自动来到这里。</p></div>`, left: back("run"), primary: `<button class="primary" disabled>AI 归因</button>` });
+  if (!runId || s0.state === "todo") return frame({ ...common, body: `<div class="empty"><h3>还没有评测结果</h3><p>完成评测后，在这里查看门禁结论、复核判分。</p></div>`, primary: `<button class="primary" data-act="stage" data-id="run">去自动评测 →</button>` });
   if (S.run?.id !== runId || !S.run.queue) {
-    api("projects/" + p.id + "/runs/" + runId).then((r) => ((S.run = r), hooks.refresh())).catch((e) => toast(e.message, true));
+    const token = view;
+    api("projects/" + p.id + "/runs/" + runId).then((r) => {
+      if (token !== view || stage !== "report") return;
+      S.run = r;
+      hooks.refresh();
+    }).catch((e) => { if (token === view) toast(e.message, true); });
     return frame({ ...common, body: `<div class="empty">正在加载报告…</div>` });
   }
   const r = S.run;
@@ -609,13 +667,18 @@ ${left ? `<p class="hint">先由人判 10–20 条，人机一致率 ≥ 80% 才
 const RENDER = { import: stImport, design: stDesign, run: stRun, report: stReport };
 async function poll() {
   try {
-    const was = P().aiRunning;
-    const fresh = await api("projects/" + P().id);
+    const token = view, project = P(), was = project.aiRunning;
+    const fresh = await api("projects/" + project.id);
+    if (token !== view || P() !== project) return;
     const key = (x) => JSON.stringify(x.pipeline) + x.draft.cases.length + (x.aiRunning || "");
     const changed = key(fresh) !== key(P());
     Object.assign(S.project, { pipeline: fresh.pipeline, draft: fresh.draft, aiRunning: fresh.aiRunning, runs: fresh.runs, versions: fresh.versions, draftChanges: fresh.draftChanges, nextVersion: fresh.nextVersion, knownTools: fresh.knownTools, toolSignatures: fresh.toolSignatures, ledger: fresh.ledger });
     if (was === "analyze" || fresh.aiRunning === "analyze") S.project.analysis = fresh.analysis;
-    if (fresh.pipeline.run?.state === "running" && fresh.pipeline.run.runId) runInfo = await api("projects/" + P().id + "/runs/" + fresh.pipeline.run.runId);
+    if (fresh.pipeline.run?.state === "running" && fresh.pipeline.run.runId) {
+      const run = await api("projects/" + project.id + "/runs/" + fresh.pipeline.run.runId);
+      if (token !== view || P() !== project) return;
+      runInfo = run;
+    }
     if (changed) {
       // Follow the pipeline: when an AI stage finishes, show its result.
       const shown = pageOf(was);
@@ -639,9 +702,9 @@ async function poll() {
 function fitWorkbench() {
   const wb = document.querySelector(".wb3");
   if (!wb) return;
-  if (innerWidth <= 1360) return (wb.style.height = "");
+  if (innerWidth <= 1180) return (wb.style.height = "");
   const ab = document.querySelector(".actionbar")?.offsetHeight || 72;
-  wb.style.height = Math.max(480, innerHeight - (wb.getBoundingClientRect().top + scrollY) - ab - 14) + "px";
+  wb.style.height = Math.max(340, innerHeight - (wb.getBoundingClientRect().top + scrollY) - ab - 14) + "px";
 }
 addEventListener("resize", fitWorkbench);
 // The stage lives in the URL (S.route.arg) so every re-render keeps showing it.
@@ -661,10 +724,25 @@ function setStageAndGo(k, caseId) {
 export default {
   title: "评测流水线",
   leave() {
+    view++;
     clearInterval(timer);
     timer = null;
   },
   render() {
+    // Repaint the form without losing typed text, but never carry it into another project.
+    if (P().id !== activeProject) {
+      activeProject = P().id;
+      importDraft = {};
+      importTab = "feishu";
+      importOpen = false;
+      editNode = editCase = openCheck = lastCase = openReview = openTriage = null;
+      reviewNote = "";
+      showReview = false;
+      err = importErr = pendingFile = probe = runInfo = armed = null;
+      runOpts.agentId = null;
+      quick = { name: "", version: "v1", url: "", outputPath: "reply", toolCallsPath: "tool_calls", keyEnv: "" };
+      Object.assign(sel, { scene: null, node: null, case: null });
+    }
     // Old addresses (…/pipeline/analyze|cases|checks/…) land on the merged page.
     if (SUB_KEYS.includes(S.route.arg)) S.route.arg = "design";
     stage = RENDER[S.route.arg] ? S.route.arg : defaultStage();
@@ -683,14 +761,22 @@ export default {
       hooks.refresh();
     });
     document.getElementById("consentBox")?.addEventListener("change", (e) => call("pipeline/consent", { value: e.target.checked }).then(() => hooks.refresh()).catch(() => {}));
-    document.querySelectorAll("input[name=agent]").forEach((el) => el.addEventListener("change", () => ((runOpts.agentId = el.value), hooks.refresh())));
+    document.querySelectorAll("input[name=agent]").forEach((el) => el.addEventListener("change", () => {
+      runOpts.agentId = el.value;
+      hooks.refresh();
+      document.querySelector("input[name=agent]:checked")?.focus({ preventScroll: true });
+    }));
     const k = document.getElementById("runK");
     k?.addEventListener("input", () => {
-      runOpts.k = Math.max(1, Math.min(10, Number(k.value) || 1));
-      const pk = document.getElementById("planK");
-      if (pk) pk.textContent = runOpts.k;
+      runOpts.k = Math.max(1, Math.min(10, Math.trunc(Number(k.value)) || 1));
+      document.querySelectorAll("[data-per-run]").forEach((el) => (el.textContent = Number(el.dataset.perRun) * runOpts.k));
     });
-    document.getElementById("runJudge")?.addEventListener("change", (e) => ((runOpts.judgeMode = e.target.value), hooks.refresh()));
+    k?.addEventListener("change", () => (k.value = runOpts.k));
+    document.getElementById("runJudge")?.addEventListener("change", (e) => {
+      runOpts.judgeMode = e.target.value;
+      hooks.refresh();
+      document.getElementById("runJudge")?.focus({ preventScroll: true });
+    });
     const grp = sel.node && document.getElementById("grp-" + sel.node);
     if (stage === "design" && grp && scrollGroup) document.getElementById("caseCol").scrollTop = 0;
     scrollGroup = false;
@@ -701,6 +787,7 @@ export default {
   },
   onInput(el) {
     if (el.id === "reviewNote") reviewNote = el.value;
+    if (["feishuUrl", "pasteName", "pasteText"].includes(el.id)) importDraft[el.id] = el.value;
     for (const id of ["qName", "qVersion", "qUrl", "qOut", "qTools", "qKey"]) if (el.id === id) quick[{ qName: "name", qVersion: "version", qUrl: "url", qOut: "outputPath", qTools: "toolCallsPath", qKey: "keyEnv" }[id]] = el.value;
   },
   onChange(el) {
@@ -769,6 +856,7 @@ export default {
     },
     importTab(el) {
       importTab = el.dataset.id;
+      importErr = null;
       hooks.refresh();
     },
     importOpen() {
@@ -813,11 +901,13 @@ export default {
       hooks.refresh();
     },
     async review(el) {
+      const token = view;
       const n = +el.dataset.n,
         x = S.run.queue[n];
       const v = el.dataset.v || null;
       const note = openReview === n ? document.getElementById("reviewNote")?.value || reviewNote : "";
       const r = await api("projects/" + P().id + "/runs/" + S.run.id + "/review", { method: "POST", body: { reviews: [{ i: x.i, checkId: x.checkId, verdict: v, note }] } });
+      if (token !== view) return;
       S.run = r.run;
       S.project = r.project;
       reviewNote = "";
@@ -836,6 +926,7 @@ export default {
       hooks.refresh();
     },
     async importGo(el) {
+      const token = view;
       let body;
       if (importTab === "feishu") {
         const url = document.getElementById("feishuUrl").value.trim();
@@ -843,25 +934,28 @@ export default {
         body = { type: "feishu", url };
       } else if (importTab === "file") {
         if (!pendingFile) return (importErr = "请先选择文件"), hooks.refresh();
-        if (/\.docx$/i.test(pendingFile.name)) {
+        const file = pendingFile;
+        if (/\.docx$/i.test(file.name)) {
           const data = await new Promise((ok, bad) => {
             const r = new FileReader();
             r.onload = () => ok(String(r.result).split(",")[1]);
             r.onerror = bad;
-            r.readAsDataURL(pendingFile);
+            r.readAsDataURL(file);
           });
-          body = { type: "docx", name: pendingFile.name, data };
-        } else body = { type: "text", name: pendingFile.name.replace(/\.\w+$/, ""), text: await pendingFile.text() };
+          body = { type: "docx", name: file.name, data };
+        } else body = { type: "text", name: file.name.replace(/\.\w+$/, ""), text: await file.text() };
       } else {
         const text = document.getElementById("pasteText").value;
-        if (text.trim().length < 10) return (importErr = "请粘贴 PRD 正文"), hooks.refresh();
+        if (text.trim().length < 10) return (importErr = "请粘贴至少 10 个字符的需求正文"), hooks.refresh();
         body = { type: "text", name: document.getElementById("pasteName").value.trim(), text };
       }
+      if (token !== view || !el.isConnected) return;
       el.disabled = true;
       el.innerHTML = '<span class="spinner light"></span> 导入中';
       try {
         await call("prd/import", body);
       } catch (e) {
+        if (token !== view) return;
         importErr = e.message;
         err = null;
         hooks.refresh();
@@ -870,6 +964,7 @@ export default {
       importOpen = false;
       importErr = null;
       pendingFile = null;
+      importDraft = {};
       toast("已导入「" + P().prd.name + "」");
       if (pl().consent) {
         await call(P().analysis.scenes.length ? "pipeline/start" : "pipeline/confirm", P().analysis.scenes.length ? { stage: "analyze" } : { stage: "import" });
@@ -943,15 +1038,20 @@ export default {
     async quickTest() {
       if (!/^https?:\/\//.test(quick.url)) return toast("请填写以 http:// 或 https:// 开头的接口地址", true);
       const a = { id: "a-" + Math.random().toString(36).slice(2, 8), name: quick.name || "我的 Agent", version: quick.version || "v1", adapter: "http", note: "", config: { url: quick.url, outputPath: quick.outputPath || "reply", toolCallsPath: quick.toolCallsPath || "tool_calls", usagePath: "usage", keyEnv: quick.keyEnv || "" } };
+      const token = view;
       P().agents.push(a);
       save("agents");
       await flush();
+      if (token !== view) return;
       runOpts.agentId = a.id;
+      let result;
       try {
-        probe = await api("projects/" + P().id + "/agents/" + a.id + "/probe", { method: "POST", body: { message: "你好，请介绍一下你能做什么" } });
+        result = await api("projects/" + P().id + "/agents/" + a.id + "/probe", { method: "POST", body: { message: "你好，请介绍一下你能做什么" } });
       } catch (e) {
-        probe = { ok: false, error: e.message };
+        result = { ok: false, error: e.message };
       }
+      if (token !== view) return;
+      probe = result;
       hooks.refresh();
     },
     async triage() {
@@ -965,7 +1065,6 @@ export default {
       const runId = st("run").runId;
       for (const e of P().ledger.filter((x) => x.runId === runId && !x.applied)) e.aiTriaged = false;
       save("ledger");
-      await flush();
       await call("pipeline/triage");
       hooks.refresh();
       if (!timer) timer = setInterval(poll, 1500);

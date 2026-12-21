@@ -1,7 +1,7 @@
 {
-  "name": "zhiheng-agent-eval",
+  "name": "feathereval",
   "version": "1.0.0",
-  "description": "知衡 · Agent 评测平台：从需求文档到上线门禁的全流程 Agent 评测",
+  "description": "羽测 FeatherEval · 个人 Agent 评测工作台",
   "license": "MIT",
   "private": true,
   "engines": { "node": ">=22" },

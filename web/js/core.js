@@ -1,5 +1,5 @@
 // Shared state, API client, data binding and small view helpers.
-export const SCHEMA = globalThis.ZhihengSchema;
+export const SCHEMA = globalThis.FeatherEvalSchema || globalThis.ZhihengSchema;
 export const S = { projects: [], project: null, route: { pid: null, page: "overview", arg: null }, run: null };
 // Set by app.js: re-render the whole view or only the current page.
 export const hooks = { render: () => {}, refresh: () => {} };
@@ -49,11 +49,13 @@ export function save(...keys) {
 export async function flush() {
   clearTimeout(saveTimer);
   if (!dirty.size || !S.project) return;
+  const project = S.project;
   const patch = {};
   for (const k of dirty) patch[k] = S.project[k];
   dirty.clear();
   try {
     const p = await api("projects/" + S.project.id, { method: "PATCH", body: patch });
+    if (S.project !== project) return;
     Object.assign(S.project, { runs: p.runs, draftChanges: p.draftChanges, nextVersion: p.nextVersion, updatedAt: p.updatedAt });
     document.querySelectorAll(".saved").forEach((f) => (f.textContent = "已自动保存"));
   } catch (e) {

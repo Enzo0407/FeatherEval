@@ -8,83 +8,67 @@ import agents from "./pages/agents.js";
 import settings from "./pages/settings.js";
 import create from "./pages/create.js";
 
-const PAGES = { pipeline, report, badcase, versions, agents, settings, new: create };
+import overview from "./pages/overview.js";
+import { initWorkspace, sidebar, topbar, closeTransient } from "./ui/workspace.js";
+
+const PAGES = { overview, pipeline, report, badcase, versions, agents, settings, new: create };
 // Old addresses land on the matching pipeline stage.
-const LEGACY = { overview: ["pipeline"], analysis: ["pipeline", "design"], flow: ["pipeline", "design"], design: ["pipeline", "design"], cases: ["pipeline", "design"], checks: ["pipeline", "design"], run: ["pipeline", "run"] };
-const page = () => PAGES[S.route.page] || pipeline;
-const LOGO = `<svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="8" fill="#0f0f10"/><path fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" d="M8.5 10h15L9 22h15"/></svg>`;
-const ICON = {
-  pipeline: "M4 5h4v4H4zM10 7h4M16 5h4v4h-4zM18 9v6M16 15h4v4h-4zM14 17h-4M4 15h4v4H4z",
-  report: "M3 3v18h18M8 16v-4M13 16V6M18 16V9",
-  badcase: "M12 4l9 16H3zM12 10v4M12 17h.01",
-  versions: "M3 12a9 9 0 1 0 2-6L3 8M3 3v5h5M12 7v5l4 2",
-  agents: "M5 7h14v12H5zM12 7V3M9 12h.2M15 12h.2M9 16h6M2 11v4M22 11v4",
-  settings: "M4 7h16M4 17h16M9 4v6M15 14v6",
-};
-const icon = (k) => `<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
+const LEGACY = { analysis: ["pipeline", "design"], flow: ["pipeline", "design"], design: ["pipeline", "design"], cases: ["pipeline", "design"], checks: ["pipeline", "design"], run: ["pipeline", "run"] };
+const page = () => PAGES[S.route.page] || overview;
+initWorkspace(PAGES, route);
 
 function parse() {
   const [, pid, name, ...rest] = location.hash.split("/");
-  const p = name ? decodeURIComponent(name) : "pipeline";
+  const p = name ? decodeURIComponent(name) : "overview";
   const args = rest.map(decodeURIComponent);
-  if (LEGACY[p]) {
+  if (Object.hasOwn(LEGACY, p)) {
     const [page, stage] = LEGACY[p];
     return { pid: pid ? decodeURIComponent(pid) : null, page, arg: stage || null, arg2: args[0] || null };
   }
-  return { pid: pid ? decodeURIComponent(pid) : null, page: p, arg: args[0] || null, arg2: args[1] || null };
+  return { pid: pid ? decodeURIComponent(pid) : null, page: Object.hasOwn(PAGES, p) && p !== "new" ? p : "overview", arg: args[0] || null, arg2: args[1] || null };
 }
+let navigation = 0;
 async function route() {
+  const request = ++navigation;
   await flush();
+  if (request !== navigation) return;
+  closeTransient();
   closeDrawer();
   page().leave?.();
-  const r = parse();
   try {
-    if (!S.projects.length || r.pid === "new") S.projects = await api("projects");
+    const r = parse();
+    if (!S.projects.length || r.pid === "new") {
+      const projects = await api("projects");
+      if (request !== navigation) return;
+      S.projects = projects;
+    }
     if (r.pid === "new") {
       S.route = { pid: "new", page: "new", arg: null };
+      S.lastProjectId = S.project?.id || S.lastProjectId;
       S.project = null;
       return render();
     }
     if (!r.pid || !S.projects.some((p) => p.id === r.pid)) {
-      location.replace(S.projects.length ? "#/" + S.projects[0].id + "/pipeline" : "#/new");
+      location.replace(S.projects.length ? "#/" + S.projects[0].id + "/overview" : "#/new");
       return;
     }
-    if (!S.project || S.project.id !== r.pid || r.page === "pipeline") S.project = await api("projects/" + r.pid);
+    if (!S.project || S.project.id !== r.pid || ["pipeline", "overview", "report"].includes(r.page)) {
+      const project = await api("projects/" + r.pid);
+      if (request !== navigation) return;
+      if (S.project?.id !== project.id) S.run = null;
+      S.project = project;
+    }
     S.route = r;
     render();
     window.scrollTo(0, 0);
   } catch (e) {
-    document.getElementById("page").innerHTML = `<div class="empty"><h3>加载失败</h3><p>${esc(e.message)}</p><p>请确认知衡服务正在运行。</p></div>`;
+    if (request !== navigation) return;
+    document.getElementById("page").innerHTML = `<div class="empty"><h3>加载失败</h3><p>${esc(e.message)}</p><p>请确认羽测服务正在运行。</p></div>`;
   }
 }
 
-function side() {
-  const p = S.project,
-    cur = S.route.page;
-  const link = (name, label, status = "") =>
-    `<a href="#/${p.id}/${name}" class="${cur === name ? "on" : ""}">${icon(name)}<span>${esc(label)}</span>${status}</a>`;
-  const pl = p?.pipeline || {};
-  const running = p?.aiRunning || pl.run?.state === "running";
-  const waiting = ["analyze", "cases", "checks", "report"].some((k) => pl[k]?.state === "review");
-  const pipeStatus = running ? '<span class="st part">处理中</span>' : waiting ? '<span class="st wait" title="有一步等你确认">待确认</span>' : "";
-  const open = (p?.ledger || []).filter((x) => x.status !== "已关闭").length;
-  document.getElementById("side").innerHTML =
-    `<div class="brand">${LOGO}知衡</div>` +
-    `<div class="projectPick"><select id="projectSelect" aria-label="切换项目">${S.projects
-      .map((x) => `<option value="${esc(x.id)}" ${p && x.id === p.id ? "selected" : ""}>${esc(x.name)}</option>`)
-      .join("")}</select><a href="#/new">＋ 新建评测项目</a></div>` +
-    (p
-      ? `<nav><div class="label">工作导航</div>${link("pipeline", "评测流水线", pipeStatus)}${link("report", "评测记录")}${link("badcase", "Bad Case 台账", open ? `<span class="st wait">${open}</span>` : "")}<div class="label">留档与配置</div>${link("versions", "版本与留档")}${link("agents", "Agent 接入")}${link("settings", "项目设置")}</nav>`
-      : "") +
-    `<footer><small class="faint">知衡 · 本机运行，数据只存在这台电脑上</small></footer>`;
-}
-function top() {
-  const pg = page();
-  document.body.classList.toggle("haspipe", S.route.page === "pipeline");
-  document.getElementById("top").innerHTML = S.project
-    ? `<span>知衡</span>/<span>${esc(S.project.name)}</span>/<b>${esc(pg.title)}</b><span class="push"></span><span class="saved"></span>`
-    : `<span>知衡</span>/<b>新建评测项目</b>`;
-}
+function side() { sidebar(PAGES); }
+function top() { topbar(page().title); }
 function body() {
   document.getElementById("page").innerHTML = page().render();
   page().mount?.();
@@ -150,7 +134,8 @@ document.addEventListener("input", (ev) => {
 document.addEventListener("change", async (ev) => {
   const el = ev.target;
   if (el.id === "projectSelect") {
-    location.hash = "#/" + el.value + "/overview";
+    closeTransient();
+    location.hash = el.value === "new" ? "#/new" : "#/" + el.value + "/overview";
     return;
   }
   if (page().onChange?.(el, ev) === true) return;
@@ -163,7 +148,7 @@ document.addEventListener("change", async (ev) => {
   }
 });
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") closeDrawer();
+  if (ev.key === "Escape" && !document.querySelector("#popup").open) closeDrawer();
 });
 window.addEventListener("hashchange", route);
 route();

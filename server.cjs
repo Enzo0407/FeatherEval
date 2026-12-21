@@ -1,4 +1,4 @@
-// 知衡本机服务：API + 页面 + 演示 Agent。只监听 127.0.0.1。
+// 羽测本机服务：API + 页面 + 演示 Agent。只监听 127.0.0.1。
 const http = require("node:http"),
   fs = require("node:fs"),
   path = require("node:path"),
@@ -308,4 +308,4 @@ for (const p of store.list())
     if (["queued", "running"].includes(r.status)) store.saveRun(p.id, { ...r, status: "error", error: "服务重启，运行已中断" });
 if (!store.list().length) seed(PORT);
 pipeline.recover();
-server.listen(PORT, "127.0.0.1", () => console.log("知衡已启动：http://127.0.0.1:" + PORT + "/"));
+server.listen(PORT, "127.0.0.1", () => console.log("羽测已启动：http://127.0.0.1:" + PORT + "/"));

@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="72" height="72"><rect width="32" height="32" rx="8" fill="#0f0f10"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" d="M8.5 10h15L9 22h15"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <defs>
+    <linearGradient id="edge" x2=".8" y2="1"><stop stop-color="#69b7ff"/><stop offset=".95" stop-color="#3257ff"/></linearGradient>
+    <linearGradient id="fold" x2=".8" y2="1"><stop stop-color="#2040de"/><stop offset="1" stop-color="#4075fb"/></linearGradient>
+  </defs>
+  <path fill="url(#edge)" d="M1 11 21 17 40 3 30 24 13 38 16 26Z"/>
+  <path fill="url(#fold)" d="M1 11 22 20 16 26ZM16 26 40 3 30 24 9 41Z"/>
+  <path fill="#77bfff" d="M16 26 1 11 10 29 15 29Z"/>
+  <path fill="#1e40c7" d="M30 24 35 14 43 11 36 17Z"/>
+</svg>

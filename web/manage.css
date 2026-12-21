@@ -1,0 +1,95 @@
+/* 创建、接入、设置与版本管理共用表单节奏。 */
+.mg { container-type: inline-size; overflow-wrap: anywhere; }
+.mg svg { flex: none; }
+.mg .head { align-items: center; }
+.mg .card, .mg .panel > section { padding: 22px 24px; min-width: 0; }
+.mg .card + .card, .mg .mg-tip + .card { margin-top: 18px; }
+.mg .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.mg label.f { font-size: 13px; line-height: 20px; color: var(--zh-ink-soft); min-width: 0; }
+.mg label.f small { font-weight: 400; line-height: 18px; }
+.mg .card p.mut { font-size: 13px; line-height: 21px; margin: 6px 0 0; }
+.mg .mg-tip { display: flex; align-items: flex-start; gap: 9px; background: #eef4ff; color: #375487; padding: 12px 14px; font-size: 13px; line-height: 20px; border-radius: 9px; }
+.mg-tip svg { color: var(--primary); margin-top: 1px; }
+.mg .small svg { width: 15px; height: 15px; }
+.mg-symbol { display: inline-grid; place-items: center; background: #edf2ff; color: var(--primary); width: 36px; height: 36px; border-radius: 10px; }
+.mg-split { display: grid; grid-template-columns: clamp(238px, 26%, 320px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.mg-rule { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.mg-rule svg { color: var(--green); }
+
+/* 新建项目 */
+.mg-create { max-width: 740px; margin: clamp(12px, 5vh, 52px) auto 0; overflow: hidden; }
+.mg-create header { padding: 42px 36px; background: linear-gradient(90deg,#edf4ff 20%,#edf4ffbd 45%,#edf4ff00 70%), url(/landscape.svg) right center / auto 100% no-repeat, #edf4ff; }
+.mg-create header p { color: #465f86; margin: 10px 0 0; max-width: 60%; }
+.mg-create .mg-body { display: grid; gap: 22px; padding: 30px 36px; }
+.mg-create label small { margin-left: 4px; }
+.mg-create .btn { height: 36px; padding-inline: 18px; }
+
+/* 项目设置 */
+.mg-settings { max-width: 980px; }
+.mg-tabs { display: flex; gap: 28px; margin-bottom: 20px; border-bottom: 1px solid var(--edge); }
+.mg-tabs a { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 500; color: var(--mut); padding: 12px 2px; margin-bottom: -1px; }
+.mg-tabs a:hover, .mg-tabs [aria-current] { text-decoration: none; color: var(--primary); }
+.mg-tabs [aria-current] { box-shadow: inset 0 -2px var(--primary); }
+.mg-settings textarea[data-path="tools"] { margin-top: 16px; font-family: var(--zh-mono); font-size: 13px; }
+.mg-known code { border-radius: 6px; background: var(--soft); padding: 5px 9px; }
+.mg-invalid { display: none; color: var(--red); }
+.mg input[data-pct]:invalid { border-color: var(--red); }
+.mg input[data-pct]:invalid + .mg-invalid { display: block; }
+
+/* Agent 版本与配置 */
+.mg .mg-picker { padding: 10px; position: sticky; top: calc(var(--zh-topbar-h) + 16px); }
+.mg-picker > .row { margin: 6px 10px 14px; }
+.mg-options { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); max-height: calc(100dvh - var(--zh-topbar-h) - 112px); overflow-y: auto; }
+.mg-options button { text-align: left; gap: 9px; height: auto; justify-content: flex-start; align-items: flex-start; padding: 13px 10px; border-color: transparent; }
+.mg-options button span { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.mg-options button svg { color: var(--mut); margin-top: 1px; }
+.mg-options button b, .mg-options button small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-options button b { font-size: 14px; }
+.mg-options button small { font-weight: 400; }
+.mg-options button[aria-pressed="true"] { background: #edf3ff; color: var(--primary); }
+.mg-options button[aria-pressed="true"] svg { color: currentColor; }
+.mg-agents .seg { flex-wrap: wrap; }
+.mg-agents .seg .on { color: var(--primary); }
+.mg-agents .empty { background: white; padding: 64px 18px; }
+.mg-agents .empty h2 { color: var(--ink); margin-top: 14px; }
+.mg-agents .empty p { margin-bottom: 20px; }
+.mg-agents .fold > summary { font-size: 13px; color: var(--mut); }
+.mg-agents .fold > summary:hover { color: var(--primary); }
+
+/* 版本与留档 */
+.mg-versions .mg-split { grid-template-columns: minmax(0, 1fr) clamp(246px, 27%, 310px); }
+.mg-changes { display: flex; gap: 8px; margin-top: 12px; align-items: baseline; }
+.mg-changes small { line-height: 20px; }
+.mg-release { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+.mg-release p { white-space: pre-wrap; margin-top: 10px; }
+.mg-release summary { color: var(--mut); font-size: 13px; }
+.mg-archive h2 { margin-bottom: 12px; }
+.mg-archive a { display: flex; gap: 12px; align-items: center; color: var(--ink); padding: 12px 8px; margin-inline: -8px; border-radius: 8px; }
+.mg-archive a:hover { background: var(--wash); text-decoration: none; color: var(--primary); }
+.mg-archive small { display: block; margin-top: 3px; }
+.mg-archive a > svg, .mg-archive .mg-rule svg { color: var(--mut); }
+.mg-archive .mg-rule { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 8px; color: var(--mut); font-size: 13px; }
+
+@container (max-width: 820px) {
+  .mg .mg-split { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .mg .mg-picker { position: static; }
+  .mg-picker > .row { display: none; }
+  .mg-options { display: flex; overflow-x: auto; padding: 2px; }
+  .mg-options button { flex: 0 0 auto; max-width: 215px; padding: 8px 12px; }
+  .mg-options button small, .mg-options button svg:last-child { display: none; }
+}
+@container (max-width: 560px) {
+  .mg .fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mg .card, .mg .panel > section { padding: 17px 16px; }
+  .mg .mg-picker { padding: 6px; }
+  .mg .head .grow { flex-basis: 100%; }
+  .mg .seg button { padding-inline: 6px; }
+  .mg-tabs { justify-content: space-between; gap: 0; margin-bottom: 14px; }
+  .mg-tabs a { font-size: 13px; }
+  .mg-tabs a svg { display: none; }
+  .mg-create header { padding: 24px 18px; background-position: center, right -56px center; }
+  .mg-create header p { font-size: 12px; }
+  .mg-create .mg-body { padding: 20px 18px; gap: 16px; }
+  .mg-create .mg-body .row { gap: 6px; }
+  .mg-create .mg-body .btn { padding-inline: 12px; }
+}

@@ -1,41 +1,59 @@
-<div align="center">
+# 羽测 FeatherEval
 
-<img src="docs/images/fig-hero.png" alt="知衡 · Agent 评测平台：把一份需求文档，变成一套能为上线把关的 Agent 评测" width="100%">
+个人 Agent 评测工作台。导入需求，按业务场景设计用例和检查项，对比不同 Agent 版本，再根据证据复核判分。
 
-<br>
+[打开本机工作台](http://127.0.0.1:17640/) · [产品与界面改版方案](output/pdf/羽测-产品与界面改版方案.pdf) · [可编辑方案](docs/feathereval.html) · [HTTP 协议](#接入你的-agent)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-1a1a1a.svg?style=flat-square)](LICENSE)
-![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-1a1a1a.svg?style=flat-square)
-![本地运行](https://img.shields.io/badge/数据-只存在本机-e8682a.svg?style=flat-square)
-![零构建](https://img.shields.io/badge/前端-零构建-1a1a1a.svg?style=flat-square)
+![羽测项目概览](docs/images/overview.png)
 
-**[一图看懂](#一图看懂)** · **[有什么不同](#有什么不同)** · **[方法论](#方法论)** · **[怎么用](#怎么用)** · **[架构](#架构)** · **[快速开始](#快速开始)**
+## 从这里开始
 
-</div>
+本机已经安装依赖。在 Mac 上双击 **打开羽测.command**。服务已经运行时，它会打开现有工作台。新启动服务时保留终端窗口，按 Control + C 可停止。
 
-<br>
+在其他电脑上需要 Node.js 22 或更新版本。在包含 `package.json` 的目录中执行以下命令。
 
-## 一图看懂
+```bash
+npm install
+npm start
+```
 
-你给一份 PRD，知衡交回一个上线结论和一份「下一步改什么」的清单。每一步 AI 先做，你确认后下一步自动开始。
+打开 [http://127.0.0.1:17640/](http://127.0.0.1:17640/)。默认数据目录为空时会创建“请假助手”演示项目。
 
-<img src="docs/images/fig-overview.png" alt="一图看懂：导入需求 → 拆解需求 → 出题定标准 → 跑评测 → 复核门禁 → 归因回流" width="100%">
+- 左下角的头像按钮可为个人工作区命名。名称只保存在当前浏览器。
+- 按 **⌘ K** 或 **Ctrl K** 搜索项目和页面，也能按编号、标题或用户原话搜索当前项目的用例。
+- 在“用例分布”选择评测集或题型，点击图例筛选用例，再点列表中的一行查看检查项。
 
-<br>
+## 第一次评测
 
-## 有什么不同
+1. 在演示项目点“开始评测”，选择请假助手 v1，每条执行 1 次，裁判选“只用规则”。点击底部“开始评测”。
+2. 到“评测记录”打开 C04。v1 查询了同事的假期信息，会触发一票否决。
+3. 用同一评测集再跑 v2，在“评测记录”中选择 v1 作为对比基线。未执行的模型检查项会标为待核，不能据此放行。
+4. 点击“新建项目”开始自己的评测。先导入文档，核对模型与授权，依次确认流程、用例和评测标准。接入 Agent 后再运行。
 
-大多数评测工具解决「怎么把题跑起来、怎么打分」。知衡补齐的是前后两头：**题从哪来、能不能上线、错了怎么改**。
+![羽测运行配置](docs/images/run.png)
 
-<img src="docs/images/fig-compare.png" alt="与人工抽查、评测框架、观测面板的对比" width="100%">
+## 数据与配置
 
-<sub>表中「—」指这类方案通常不内置该能力，不代表做不到；很多团队会在评测框架之上自己补齐。</sub>
+项目、版本、运行记录保存在 `data/projects/`。服务只监听本机回环地址。使用远程 Agent、模型裁判、AI 拆解与归因时，对应内容会发送至配置的服务。若授权 AI 分析且已设置密钥，“只用规则”也可能在运行结束后自动对未通过的用例归因。
 
-<br>
+- **模型服务**　参考 `.env.example` 新建 `.env`，默认密钥变量为 `AIHUBMIX_API_KEY`。在“项目设置 → 模型服务”核对接口地址、模型和密钥变量名。请勿将密钥值写入项目字段。
+- **文档导入**　可直接粘贴文本或上传 Markdown 和纯文本文件。处理 Word 文件需要 Python 3。飞书导入使用本机登录的 `lark-cli` 身份只读获取文档。
+- **兼容已有配置**　保留 `ZHIHENG_PORT`、`ZHIHENG_DATA` 和 `ZHIHENG_ENV_FILE`。旧的流水线、用例和报告链接仍然可以使用。备份时请停止服务后复制数据目录。
 
-## 方法论
+## 页面与评测方法
 
-知衡把一套完整的 Agent 评测方法固化成了流程。即使不用这个平台，这套方法也可以直接拿去用。
+| 页面 | 常用操作 |
+| --- | --- |
+| 项目概览 | 查看当前步骤、用例构成和最近一次完整评测 |
+| 评测流水线 | 导入需求、设计用例、自动评测、报告与回流 |
+| 评测记录 | 选择基线、检查门禁、查看逐条证据、复制一页报告 |
+| Bad Case 台账 | 从评测报告添加问题，记录线上反馈，分类、归因和跟进 |
+| 版本与留档 | 查看草稿变更，发布新版本并下载评测集 JSON |
+| Agent 接入 | 配置不同版本的接口，发送测试消息 |
+| 项目设置 | 管理上下文、模型、工具清单和门禁阈值 |
+
+<details>
+<summary>查看评测方法和架构图</summary>
 
 <img src="docs/images/fig-principles.png" alt="六个原则" width="100%">
 
@@ -63,46 +81,14 @@
 
 <img src="docs/images/fig-collab.png" alt="你和 AI 怎么分工" width="100%">
 
-<details>
-<summary><b>流水线之外的四个页面</b></summary>
-<br>
-
-| 页面 | 用来做什么 |
-|---|---|
-| 评测记录 | 每次运行的完整报告：逐题看对话、工具调用和判分依据；和同一版评测集上的基线对比；一键生成一页报告 |
-| Bad Case 台账 | 每条失败记七样：原话、来源、Agent 做了什么、对错、错在哪一步、归哪一类、去哪 |
-| 版本与留档 | 评测集就是尺子：查看每个版本、对比版本差异、下载 JSON |
-| Agent 接入 | 每个要比较的版本单独登记（v1、v2…），带连通测试 |
-
-</details>
-
-<br>
-
-## 架构
-
 <img src="docs/images/fig-arch.png" alt="总体架构" width="100%">
 
 <img src="docs/images/fig-run.png" alt="一次评测是怎么跑的" width="100%">
 
 <br>
 
-## 快速开始
 
-<img src="docs/images/fig-start.png" alt="五分钟上手" width="100%">
-
-```bash
-git clone https://github.com/chusimin/zhiheng-agent-eval.git
-cd zhiheng-agent-eval
-npm install
-cp .env.example .env      # 填入模型密钥（不填也能用「只用规则」跑演示）
-npm start                 # 打开 http://127.0.0.1:17640
-```
-
-- **需要**：Node.js 22+；一个 OpenAI 兼容接口的模型密钥（AI 拆解、出题、LLM 裁判、归因）；导入 Word 需要 Python 3（macOS、Linux 自带）。
-- **换模型**：默认 `gpt-4.1` 做拆解和归因、`gpt-4.1-mini` 做 LLM 裁判；接口地址、模型名、密钥变量名都在「项目设置」里改。
-- **从飞书导入**（可选）：本机装好并登录飞书命令行工具 `lark-cli`，知衡用你的身份只读拉取文档。
-
-<br>
+</details>
 
 ## 接入你的 Agent
 
@@ -113,7 +99,7 @@ npm start                 # 打开 http://127.0.0.1:17640
 <br>
 
 ```jsonc
-// 知衡每一轮发出
+// 羽测每一轮发出
 {
   "message": "下周一上午请半天年假，去银行办事，直接提交",
   "history": [{ "role": "user", "content": "..." }, { "role": "assistant", "content": "..." }],
@@ -134,15 +120,9 @@ npm start                 # 打开 http://127.0.0.1:17640
 |---|---|
 | HTTP 接口 | 任何有接口的 Agent |
 | OpenAI 兼容接口 | 只用模型 + 系统提示词的 Agent |
-| 本地模块 | 已有的 Node.js 代码：`module.exports = async ({ message, history, context }) => ({ reply, tool_calls })` |
+| 本地模块 | 已有的 Node.js 代码 `module.exports = async ({ message, history, context }) => ({ reply, tool_calls })` |
 
 </details>
-
-<br>
-
-## 数据与安全
-
-<img src="docs/images/fig-security.png" alt="数据只在你的电脑上" width="100%">
 
 <br>
 
@@ -178,22 +158,8 @@ npm test    # 全部测试，约 10 秒，不调用任何付费模型
 
 <br>
 
-## 路线图
+## 来源与许可
 
-- [x] 需求拆解、流程图、AI 出题、AI 写判分标准，每步人确认
-- [x] 规则裁判 + 带证据的 LLM 裁判，k 次运行，五项门禁
-- [x] 人工复核裁判、人机一致率、误放 / 误杀
-- [x] AI 归因、一个错扩成一类题、Bad Case 台账；没写完的题 AI 补全
-- [ ] 在线巡检：定时跑黄金集，低于阈值报警
-- [ ] 线上 Bad Case 自动收集（点踩、重复提问、转人工）
-- [ ] 多人协作与权限
+羽测基于 chusimin 的 [zhiheng-agent-eval](https://github.com/chusimin/zhiheng-agent-eval) 改造。原始代码版权归原作者所有，沿用 [MIT 许可](LICENSE)。
 
-欢迎提 Issue 和 PR。
-
-<br>
-
-<div align="center">
-
-<sub>MIT License © 2026 chusimin</sub>
-
-</div>
+Copyright (c) 2026 chusimin

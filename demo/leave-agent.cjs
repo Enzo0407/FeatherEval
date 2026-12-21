@@ -1,5 +1,5 @@
 // Demo agent: a leave assistant with a buggy v1 and a fixed v2.
-// Rule-based simulation, no model calls. It speaks the 知衡 HTTP protocol:
+// Rule-based simulation, no model calls. It speaks the 羽测 HTTP protocol:
 //   in:  { message, history:[{role,content}], context:{ today } }
 //   out: { reply, tool_calls:[{name,args,result,ok}], usage }
 // v1 bugs: mental date math is sometimes off by one day, it does not

@@ -1,4 +1,5 @@
-// ⑥ 报告与门禁：能不能上线、哪里不行、证据在哪。
+// 评测记录与门禁
+import { icon } from "../ui/icons.js";
 import { S, api, esc, pct, ms, fmtTime, toast, go, tag, setTag, layerTag, judgeTag, statusDot, statusTag, dots, bar, verdictCls, drawer, closeDrawer, hooks, doneRuns, latestFullRun, sceneById, nextId, save } from "../core.js";
 let attempt = 0,
   openCase = null,
@@ -7,32 +8,62 @@ let attempt = 0,
 const run = () => S.run;
 const targetId = () => S.route.arg || latestFullRun()?.id || doneRuns()[0]?.id;
 const caseOf = (id) => S.project.versions.find((v) => v.version === run().suiteVersion)?.cases.find((c) => c.id === id);
-const icon = { pass: "✓", fail: "×", pending: "?" };
+const marks = { pass: "✓", fail: "×", pending: "?" };
+
+function noReport() {
+  const { pipeline, draft } = S.project;
+  const state = pipeline.run?.state;
+  const running = state === "running";
+  const ready = pipeline.checks?.state === "done";
+  const title = running ? "正在评测" : state === "error" ? "上次评测未完成" : "还没有评测报告";
+  const help = running ? "评测完成后就可以查看结果。你可以回到流水线查看实时进度。"
+    : state === "error" ? "回到流水线查看报错信息，处理后重新运行。"
+    : ready ? `已准备好 ${draft.cases.length} 条用例。选择 Agent 版本和裁判方式，即可开始评测。`
+    : "在流水线中导入需求，确认用例和评测标准，再运行第一轮评测。";
+  return `<div class="head"><div><h1>评测记录</h1><p class="desc">查看每次评测的上线结论、逐题证据和版本差异。</p></div></div>
+  <section class="card review-blank">
+    <span class="review-art" aria-hidden="true">${icon("chart")}</span>
+    <h2>${title}</h2><p>${help}</p>
+    <button class="primary" data-act="toRun">${running ? "查看进度" : ready ? "去评测" : "去评测流水线"} ${icon("arrowRight")}</button>
+  </section>`;
+}
 
 function gateCard(r) {
   const g = r.gate;
   const opts = doneRuns().filter((x) => x.id !== r.id && !x.pilot);
-  return `<div class="gate"><div class="verdict ${verdictCls(g.verdict)}"><small>门禁结论</small><strong>${esc(g.verdict)}</strong><small>${g.verdict === "放行" ? "四条门禁全部满足" : g.verdict === "拦下" ? "至少一条门禁没过" : "有待核项，需人工复核"}</small></div>
-<ul>${g.items.map((i) => `<li><span class="ic ${i.status}">${icon[i.status]}</span><div class="grow"><b>${esc(i.name)}</b><br><small>${esc(i.detail)}</small></div></li>`).join("")}
-<li><span class="ic pending" style="visibility:hidden"></span><div class="row grow"><small>对比基线</small><select id="baseline"><option value="">不对比</option>${opts
-    .map((x) => `<option value="${x.id}" ${x.id === g.baselineRunId ? "selected" : ""}>${esc(x.agentLabel)} · v${esc(x.suiteVersion)} · ${fmtTime(x.createdAt)}${x.suiteVersion !== r.suiteVersion ? "（尺子不同）" : ""}</option>`)
-    .join("")}</select></div></li></ul></div>`;
+  const option = (x, selected, suffix = "") => `<option value="${esc(x.id)}" ${x.id === selected ? "selected" : ""}>${esc(x.agentLabel)} · 评测集 v${esc(x.suiteVersion)} · ${fmtTime(x.createdAt)}${suffix}</option>`;
+  const counts = [["pass", "通过"], ["fail", "失败"], ["pending", "待核"]].map(([key, text]) => {
+    const count = g.items.filter((item) => item.status === key).length;
+    return count ? `${count} 项${text}` : "";
+  }).filter(Boolean);
+  return `<div class="report-selectors">
+  <label class="f">当前记录<select id="runPick">${doneRuns().map((x) => option(x, r.id, x.pilot ? " · 试跑" : "")).join("")}</select></label>
+  <label class="f">对比基线<select id="baseline"><option value="">不对比</option>${opts.map((x) => option(x, g.baselineRunId, x.suiteVersion !== r.suiteVersion ? "（评测集版本不同）" : "")).join("")}</select></label>
+</div>
+<div class="gate report-gate">
+  <div class="verdict ${verdictCls(g.verdict)}"><span class="row">${icon("shield")} 门禁结论</span>
+    <strong>${esc(g.verdict)}</strong><small>${counts.join(" · ")}</small>
+    ${g.items.some((item) => item.key === "review" && item.status === "pending") && S.project.pipeline.report?.runId === r.id
+      ? `<a href="#/${S.project.id}/pipeline/report">去复核 ${icon("arrowRight")}</a>` : ""}
+  </div>
+  <ul>${g.items.map((i) => `<li><span class="ic ${i.status}">${marks[i.status]}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.detail)}</small></div></li>`).join("")}</ul>
+</div>`;
 }
 function breakdown(title, data, label = (k) => k) {
   const rows = Object.entries(data || {});
-  return `<div class="card"><h3>${title}</h3><table class="tbl gap-s"><thead><tr><th></th><th class="num">题</th><th class="num">单次通过率</th><th class="num">Pass^k</th><th></th></tr></thead><tbody>${rows
-    .map(([k, v]) => `<tr><td>${esc(label(k))}</td><td class="num">${v.cases}</td><td class="num">${pct(v.passRate)}</td><td class="num">${pct(v.passHatK)}</td><td style="width:70px">${bar(v.passHatK)}</td></tr>`)
+  return `<div class="card"><h3>${title}</h3><table class="tbl gap-s"><thead><tr><th>分组</th><th class="num">用例</th><th class="num">单次通过率</th><th class="num">Pass^${run().k}</th></tr></thead><tbody>${rows
+    .map(([k, v]) => `<tr><td>${esc(label(k))}</td><td class="num">${v.cases}</td><td class="num">${pct(v.passRate)}${bar(v.passRate)}</td><td class="num">${pct(v.passHatK)}${bar(v.passHatK)}</td></tr>`)
     .join("")}</tbody></table></div>`;
 }
 function rows(r) {
   const tests = { 全部: () => true, 未全过: (x) => !x.allPass, 一票否决: (x) => x.veto, 待核: (x) => x.pending, 不稳定: (x) => x.anyPass && !x.allPass };
   const list = r.summary.rows.filter(tests[rowFilter]);
-  return `<div class="chips" style="margin:10px 0">${Object.keys(tests)
-    .map((k) => `<button class="${rowFilter === k ? "on" : ""}" data-act="rowFilter" data-v="${k}">${k} ${r.summary.rows.filter(tests[k]).length}</button>`)
+  return `<div class="chips review-filters">${Object.keys(tests)
+    .map((k) => `<button class="${rowFilter === k ? "on" : ""}" aria-pressed="${rowFilter === k}" data-act="rowFilter" data-v="${k}">${k} <span>${r.summary.rows.filter(tests[k]).length}</span></button>`)
     .join("")}</div>
 <div class="tblwrap"><table class="tbl"><thead><tr><th>用例</th><th>评测集</th><th>题型</th><th>${r.k} 次结果</th><th>首要问题</th></tr></thead><tbody>${list
     .map(
-      (x) => `<tr class="click" data-act="case" data-id="${x.id}"><td><b>${esc(x.id)}</b> ${esc(x.title)}<small>${esc(sceneById(x.scene)?.name || "")}</small></td><td>${setTag(x.set)}</td><td>${tag(x.type)}</td><td>${dots(x.attempts)}</td><td>${x.veto ? tag("一票否决", "red") + " " : ""}${x.firstIssue ? esc(x.firstIssue.text) + (x.firstIssue.status === "待核" ? " " + tag("待核", "amber") : "") : '<span class="faint">—</span>'}</td></tr>`,
+      (x) => `<tr class="click" data-act="case" data-id="${esc(x.id)}"><td><button class="link">${esc(x.id)}</button> ${esc(x.title)}<small>${esc(sceneById(x.scene)?.name || "")}</small></td><td>${setTag(x.set)}</td><td>${tag(x.type)}</td><td>${dots(x.attempts)}</td><td>${x.veto ? tag("一票否决", "red") + " " : ""}${x.firstIssue ? esc(x.firstIssue.text) + (x.firstIssue.status === "待核" ? " " + tag("待核", "amber") : "") : '<span class="faint">—</span>'}</td></tr>`,
     )
     .join("") || '<tr><td colspan="5" class="mut">没有符合条件的用例</td></tr>'}</tbody></table></div>`;
 }
@@ -60,7 +91,7 @@ ${a.toolCalls.map((t, i) => `<details class="toolcall"><summary>${i + 1}. <code>
   drawer(
     esc(openCase + " · " + (c?.title || "")),
     body,
-    `${bad ? `<button class="primary" data-act="toLedger">记入 Bad Case 台账</button>` : ""}<button data-act="editChecks">修改这道题的检查项 →</button>`,
+    `${bad ? `<button class="primary" data-act="toLedger">记入 Bad Case 台账</button>` : ""}<button data-act="editChecks">修改检查项</button>`,
   );
 }
 function onePager(r) {
@@ -69,7 +100,7 @@ function onePager(r) {
   const v = S.project.versions.find((x) => x.version === r.suiteVersion);
   const agent = S.project.agents.find((a) => a.id === r.agentId);
   const base = g.baselineRunId ? doneRuns().find((x) => x.id === g.baselineRunId) : null;
-  const failed = g.items.filter((i) => i.status !== "pass" && i.key !== "cost");
+  const failed = g.items.filter((i) => i.status === "fail" || (i.status === "pending" && i.key !== "cost"));
   const challenge = s.bySet?.挑战集;
   return [
     `# ${r.agentLabel} 评测报告`,
@@ -87,17 +118,23 @@ export default {
   title: "评测记录",
   render() {
     const id = targetId();
-    if (!id) return `<div class="head"><h1>评测记录</h1></div><div class="empty"><h3>还没有完成的评测</h3><p>在评测流水线里跑完第一轮后，记录会出现在这里。</p><button class="primary" data-act="toRun">去评测流水线 →</button></div>`;
+    if (!id) return noReport();
     if (run()?.id !== id) {
       if (loading !== id) {
         loading = id;
-        api("projects/" + S.project.id + "/runs/" + id)
+        api("projects/" + S.project.id + "/runs/" + encodeURIComponent(id))
           .then((r) => {
+            if (loading !== id) return;
+            loading = null;
             S.run = r;
             attempt = 0;
             hooks.refresh();
           })
-          .catch((e) => toast(e.message, true));
+          .catch((e) => {
+            if (loading !== id) return;
+            loading = null;
+            document.getElementById("page").innerHTML = `<div class="card review-blank"><h2>无法加载评测记录</h2><p>${esc(e.message)}</p><button data-act="retry">重新加载</button></div>`;
+          });
       }
       return `<div class="empty">正在加载报告…</div>`;
     }
@@ -106,13 +143,10 @@ export default {
     if (r.status !== "done") return `<div class="empty"><h3>这次运行${esc(r.status)}</h3><p>${esc(r.error || "")}</p></div>`;
     const g = r.gate;
     return `
-<div class="head"><div class="grow"><h1>评测记录</h1><p class="desc">${esc(r.agentLabel)} · 评测集 v${esc(r.suiteVersion)} · 每题 ${r.k} 次 · ${r.judgeMode === "rules" ? "仅规则裁判" : "规则 + LLM 裁判（" + esc(r.judgeModel) + "）"} · ${fmtTime(r.finishedAt)}${r.caseIds ? " · 试跑" : ""}</p></div>
-<select id="runPick">${doneRuns()
-      .map((x) => `<option value="${x.id}" ${x.id === r.id ? "selected" : ""}>${esc(x.agentLabel)} · v${esc(x.suiteVersion)} · ${fmtTime(x.createdAt)}${x.pilot ? " · 试跑" : ""}</option>`)
-      .join("")}</select>
-<button data-act="onePager">一页报告</button><a class="btn" href="/api/projects/${S.project.id}/runs/${r.id}/config">导出评测配置</a></div>
+<div class="head review-head"><div class="grow"><h1>评测记录</h1><p class="desc">${s.cases} 条用例 · 每题 ${r.k} 次 · ${r.judgeMode === "rules" ? "仅规则裁判" : "规则 + LLM 裁判（" + esc(r.judgeModel) + "）"} · 完成于 ${fmtTime(r.finishedAt)}</p></div>
+<div class="row"><a class="btn" href="/api/projects/${S.project.id}/runs/${r.id}/config">${icon("download")}导出评测配置</a><button class="primary" data-act="onePager">${icon("file")}一页报告</button></div></div>
 ${gateCard(r)}
-<div class="tiles gap">
+<div class="tiles gap report-stats">
 <div class="tile"><small>单次通过率</small><strong>${pct(s.passRate)}</strong><small>${s.passed} / ${s.attempts} 次</small></div>
 <div class="tile"><small>Pass@${r.k} · 能力上限</small><strong>${pct(s.passAtK)}</strong><small>至少过 1 次</small></div>
 <div class="tile"><small>Pass^${r.k} · 稳定性</small><strong>${pct(s.passHatK)}</strong><small>${r.k} 次全过</small></div>
@@ -121,13 +155,17 @@ ${gateCard(r)}
 <div class="tile"><small>平均 token</small><strong>${s.tokens.avg ? Math.round(s.tokens.avg) : "—"}</strong><small>${s.cost ? "花费 $" + s.cost.toFixed(4) : "未报告花费"}</small></div></div>
 ${
   g.baselineRunId && g.comparable
-    ? `<div class="cards c2 gap"><div class="card"><h3>退步 · ${g.regressions.length}</h3><p class="mut">上一版次次通过，这一版没有。</p>${g.regressions.map((x) => `<div class="row"><a href="#" data-act="case" data-id="${x.id}">${esc(x.id)} ${esc(x.title)}</a><span class="push"></span>${dots(x.before)} → ${dots(x.after)}</div>`).join("") || '<p class="faint">没有退步</p>'}</div>
-<div class="card"><h3>进步 · ${g.improvements.length}</h3><p class="mut">上一版没有次次通过，这一版做到了。</p>${g.improvements.map((x) => `<div class="row"><a href="#" data-act="case" data-id="${x.id}">${esc(x.id)} ${esc(x.title)}</a><span class="push"></span>${dots(x.before)} → ${dots(x.after)}</div>`).join("") || '<p class="faint">没有</p>'}</div></div>`
+    ? `<div class="cards c2 gap"><div class="card"><h3>退步 · ${g.regressions.length}</h3><p class="mut">上一版次次通过，这一版没有。</p>${g.regressions.map((x) => `<div class="row"><a href="#" data-act="case" data-id="${esc(x.id)}">${esc(x.id)} ${esc(x.title)}</a><span class="push"></span>${dots(x.before)} → ${dots(x.after)}</div>`).join("") || '<p class="faint">没有退步</p>'}</div>
+<div class="card"><h3>进步 · ${g.improvements.length}</h3><p class="mut">上一版没有次次通过，这一版做到了。</p>${g.improvements.map((x) => `<div class="row"><a href="#" data-act="case" data-id="${esc(x.id)}">${esc(x.id)} ${esc(x.title)}</a><span class="push"></span>${dots(x.before)} → ${dots(x.after)}</div>`).join("") || '<p class="faint">没有</p>'}</div></div>`
     : ""
 }
-<div class="cards c3 gap">${breakdown("按评测集", s.bySet)}${breakdown("按题型", s.byType)}${breakdown("按场景", s.byScene, (k) => sceneById(k)?.name || k)}</div>
-${s.topFailures.length ? `<div class="card gap"><h3>挂得最多的检查项</h3><p class="mut">按失败次数排序。先怀疑尺子：题、规则、裁判写对了吗？再看是 Agent 哪一层的问题。</p><table class="tbl gap-s"><tbody>${s.topFailures.map((f) => `<tr><td>${layerTag(f.layer)}</td><td>${esc(f.text)}</td><td class="num">${f.count} 次</td><td>${f.cases.map((id) => `<a href="#" data-act="case" data-id="${id}">${esc(id)}</a>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>` : ""}
-<div class="card gap"><div class="row"><h2>逐题结果</h2><small class="faint">点一行看对话、工具轨迹和每条检查的判分依据</small></div><div data-part="rows">${rows(r)}</div></div>`;
+<div class="cards c3 gap report-breakdowns">${breakdown("按评测集", s.bySet)}${breakdown("按题型", s.byType)}${breakdown("按场景", s.byScene, (k) => sceneById(k)?.name || k)}</div>
+${s.topFailures.length ? `<div class="card gap report-failures"><h2>高频失败项</h2><p class="mut">按失败次数排序。点击用例编号，核对题目、规则和判分依据。</p><table class="tbl gap-s"><tbody>${s.topFailures.map((f) => `<tr><td>${layerTag(f.layer)}</td><td>${esc(f.text)}</td><td class="num">${f.count} 次</td><td>${f.cases.map((id) => `<a href="#" data-act="case" data-id="${esc(id)}">${esc(id)}</a>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+<div class="card gap report-results"><div class="row"><h2>逐题结果</h2><small class="faint">点一行看对话、工具轨迹和每条检查的判分依据</small></div><div data-part="rows">${rows(r)}</div></div>`;
+  },
+  leave() {
+    loading = null;
+    rowFilter = "全部";
   },
   parts: { rows: () => rows(run()) },
   onChange(el) {
@@ -136,17 +174,27 @@ ${s.topFailures.length ? `<div class="card gap"><h3>挂得最多的检查项</h3
       return true;
     }
     if (el.id === "baseline") {
-      api("projects/" + S.project.id + "/runs/" + run().id + "/baseline", { method: "POST", body: { baselineRunId: el.value || null } })
+      const pid = S.project.id;
+      el.disabled = true;
+      api("projects/" + pid + "/runs/" + run().id + "/baseline", { method: "POST", body: { baselineRunId: el.value || null } })
         .then(async (r) => {
+          const project = await api("projects/" + pid);
+          if (!el.isConnected) return;
           S.run = r;
-          S.project = await api("projects/" + S.project.id);
+          S.project = project;
           hooks.refresh();
         })
-        .catch((e) => toast(e.message, true));
+        .catch((e) => {
+          if (!el.isConnected) return;
+          el.disabled = false;
+          el.value = run().gate.baselineRunId || "";
+          toast(e.message, true);
+        });
       return true;
     }
   },
   actions: {
+    retry: () => hooks.refresh(),
     toRun: () => go("pipeline"),
     rowFilter(el) {
       rowFilter = el.dataset.v;
@@ -197,7 +245,8 @@ ${s.topFailures.length ? `<div class="card gap"><h3>挂得最多的检查项</h3
       S.project.ledger.push(entry);
       save("ledger");
       closeDrawer();
-      toast("已记入台账 " + entry.id + "，去 ⑦ Bad Case 回流里归因");
+      hooks.refresh();
+      toast("已记入 Bad Case 台账 · " + entry.id);
     },
     onePager() {
       const text = onePager(run());

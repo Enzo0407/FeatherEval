@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<title>知衡 README 插图源文件</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<title>羽测 FeatherEval · README 插图</title>
 <style>
-/* 知衡 README 插图：Cream Bento 编辑风。每张图 1120px 宽，按 2 倍渲染成 PNG。 */
+/* 羽测 README 插图。每张图 1120px 宽，按 2 倍渲染成 PNG。 */
 :root{--bg:#ece7de;--card:#fff;--alt:#f7f4ef;--border:#2a2a2a;--line:#d5d0c7;--text:#1a1a1a;--dim:#6b6560;
 --orange:#e8682a;--yellow:#d4a017;--green:#2d8a56;--blue:#2563a8;--red:#c93545;--cyan:#0e7490;--black:#1a1a1a;--A:var(--black);--At:#ece7de}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -43,25 +41,47 @@ body{background:#9a958d;font-family:'DM Sans','PingFang SC','Hiragino Sans GB',s
 .sq{display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--A);vertical-align:-1px}
 .sq.o{background:transparent;border:1.6px solid var(--A)}
 .dash{display:inline-block;width:14px;height:2px;background:var(--line);vertical-align:4px}
+
+/* 产品图使用工作台配色，方法图沿用原有分组色。 */
+:is(#hero,#compare,#platform,#security,#protocol) {
+  --bg:#f4f7fd;--alt:#f6f9ff;--line:#dae3f0;--border:#c7d7f5;--text:#132341;--dim:#526782;
+  --blue:#2859df;--orange:var(--blue);--green:#108567;--A:var(--blue);--At:#eaf1ff;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  background-color:var(--bg);color:var(--text);
+}
+:is(#compare,#platform,#security,#protocol) :is(.ttl,.h,.dotp.hl){font-family:inherit;font-weight:650}
+:is(#compare,#platform,#security,#protocol) .kick .no{font:600 13px/1 Menlo,monospace;color:var(--blue);border:0;background:#e5edff;border-radius:7px;padding:8px 10px}
+:is(#compare,#platform,#security,#protocol) .card{border-radius:14px}
+#hero {height:346px;padding:52px 62px;background:linear-gradient(90deg,#edf4ff 22%,#edf4ffbf 38%,#edf4ff00 55%),url('../../web/landscape.svg') right -48px center/auto 100% no-repeat,#edf4ff}
+#hero .wordmark{display:flex;gap:12px;align-items:center;font-size:27px;font-weight:650;letter-spacing:-.8px;color:#2555d5}
+#hero h1{font-size:62px;line-height:1.24;font-weight:700;letter-spacing:-1.25px;margin:25px 0 15px}
+#hero h1 span{display:block;margin-top:4px;font-size:32px;letter-spacing:-.5px;font-weight:550}
+#hero p{font-size:18px;line-height:1.7;color:#435c7e}
+#compare .dotp .d{border-radius:50%;background:#768ba6}
+#compare .dotp.hl .d{background:var(--blue);box-shadow:0 0 0 6px #2859df20}
+#compare .cmp th{font-family:inherit;font-size:13px;letter-spacing:0}
+#compare .cmp td{border-top-color:#e2e9f5}
+#compare .cmp td.me{background:#ecf2ff}
+#compare .cmp .sq{border-radius:4px}
+#platform ol{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;list-style:none}
+#platform ol b{display:flex;align-items:center;gap:10px;font-size:18px}
+#platform ol span{font:600 15px/1 Menlo,monospace;color:var(--blue);background:var(--At);padding:8px;border-radius:9px}
+#platform ol p{margin-top:12px;font-size:15px;line-height:1.65;color:var(--dim)}
+#platform .shots{margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#platform figure{padding:12px}
+#platform figure img{display:block;width:100%;border-radius:8px;border:1px solid var(--line)}
+#platform figcaption{display:flex;align-items:center;gap:10px;margin:12px 4px 2px;font-size:15px}
+#protocol .msg.in{background:#eaf1ff}
+#protocol .msg{max-width:84%}
+#protocol .chip{font-size:14px;padding:0 8px}
+#protocol .ck .bx{background:var(--green)}
+#security .chip{font-size:14px}
 </style></head><body>
 <!-- F01 hero -->
-<section class="fig t-orange" id="hero" style="padding:64px 64px 56px">
-  <div class="lbl" style="letter-spacing:2.2px">ZHIHENG · AGENT EVALUATION PLATFORM</div>
-  <div style="display:flex;align-items:flex-end;gap:22px;margin-top:22px">
-    <div class="serif" style="font-size:112px;line-height:1">知衡</div>
-    <div style="width:18px;height:18px;border-radius:50%;background:var(--orange);margin-bottom:18px"></div>
-    <div class="serif" style="font-size:40px;line-height:1.1;margin:0 0 12px 8px">Agent 评测平台</div>
-  </div>
-  <p style="font-size:23px;line-height:1.6;color:var(--text);margin-top:26px;max-width:860px">把一份需求文档，变成一套<b style="background:linear-gradient(transparent 62%,#fbe3d4 62%)">能为上线把关</b>的 Agent 评测。</p>
-  <p class="p" style="font-size:18px;margin-top:8px;max-width:820px">AI 拆需求、画流程、出题、写判分标准、跑评测、归因回流；人只在关键节点看一眼、点「确认」。</p>
-  <div class="row" style="margin-top:38px;gap:12px">
-    <div style="flex:1;border:1px solid var(--border);border-radius:40px;background:#fff;padding:16px 10px;text-align:center"><div class="serif" style="font-size:34px;line-height:1.1">7</div><div class="lbl" style="margin-top:7px;font-size:12.5px">步闭环</div></div>
-<div style="flex:1;border:1px solid var(--border);border-radius:40px;background:#fff;padding:16px 10px;text-align:center"><div class="serif" style="font-size:34px;line-height:1.1">6</div><div class="lbl" style="margin-top:7px;font-size:12.5px">种岔口</div></div>
-<div style="flex:1;border:1px solid var(--border);border-radius:40px;background:#fff;padding:16px 10px;text-align:center"><div class="serif" style="font-size:34px;line-height:1.1">4</div><div class="lbl" style="margin-top:7px;font-size:12.5px">个评测集</div></div>
-<div style="flex:1;border:1px solid var(--border);border-radius:40px;background:#fff;padding:16px 10px;text-align:center"><div class="serif" style="font-size:34px;line-height:1.1">3</div><div class="lbl" style="margin-top:7px;font-size:12.5px">层检查项</div></div>
-<div style="flex:1;border:1px solid var(--border);border-radius:40px;background:#fff;padding:16px 10px;text-align:center"><div class="serif" style="font-size:34px;line-height:1.1">5</div><div class="lbl" style="margin-top:7px;font-size:12.5px">项上线门禁</div></div>
-<div style="flex:1;border:1px solid var(--border);border-radius:40px;background:#fff;padding:16px 10px;text-align:center"><div class="serif" style="font-size:34px;line-height:1.1">≥80%</div><div class="lbl" style="margin-top:7px;font-size:12.5px">人机一致率</div></div>
-  </div>
+<section class="fig" id="hero">
+  <div class="wordmark"><img src="../images/logo.svg" width="42" height="42" alt="">FeatherEval</div>
+  <h1>羽测<span>Agent 评测工作台</span></h1>
+  <p>从需求文档生成用例，逐项核对判分依据。<br>用同一套评测集，比较每个版本的表现。</p>
 </section>
 
 <!-- F02 overview -->
@@ -99,13 +119,13 @@ body{background:#9a958d;font-family:'DM Sans','PingFang SC','Hiragino Sans GB',s
 </section>
 <!-- F03 compare -->
 <section class="fig t-orange" id="compare">
-  <div class="kick"><span class="no">FIG.02</span><span class="ttl">和其他方案有什么不同</span><span class="sub">补齐评测的前后两头：题从哪来、能不能上线、错了怎么改</span></div>
+  <div class="kick"><span class="no">FIG.02</span><span class="ttl">和其他方案有什么不同</span><span class="sub">从需求拆解到上线复核，逐项对比常见评测方式</span></div>
   <div class="row" style="align-items:stretch">
     <div class="card" style="width:388px;flex:none;padding:22px">
       <div class="lbl a">定位</div>
       <div style="position:relative;width:340px;height:340px;margin:18px auto 0">
         <div style="position:absolute;inset:0;border:1px solid var(--line);border-radius:12px;background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat"></div>
-        <div style="position:absolute;right:0;top:0;width:50%;height:50%;background:#fbe3d4;border-top-right-radius:12px;opacity:.75"></div>
+        <div style="position:absolute;right:0;top:0;width:50%;height:50%;background:#e2ebff;border-top-right-radius:12px;opacity:.75"></div>
         <div class="p" style="position:absolute;left:10px;top:8px;font-size:12.5px">好上手 · 只覆盖一段</div>
         <div class="p" style="position:absolute;right:10px;top:8px;font-size:12.5px;color:var(--orange);font-weight:600">全流程 · 低门槛</div>
         <div class="p" style="position:absolute;left:10px;bottom:8px;font-size:12.5px">灵活 · 要自己搭</div>
@@ -114,16 +134,16 @@ body{background:#9a958d;font-family:'DM Sans','PingFang SC','Hiragino Sans GB',s
         <div style="position:absolute;left:28px;top:262px" class="dotp"><span class="d"></span>评测脚本 / 框架</div>
         <div style="position:absolute;left:96px;top:186px" class="dotp"><span class="d"></span>观测与打分面板</div>
         <div style="position:absolute;left:196px;top:228px" class="dotp"><span class="d"></span>自建评测流程</div>
-        <div style="position:absolute;left:250px;top:52px" class="dotp hl"><span class="d"></span>知衡</div>
+        <div style="position:absolute;left:250px;top:52px" class="dotp hl"><span class="d"></span>羽测</div>
       </div>
       <div class="p" style="font-size:12.5px;margin-top:10px;display:flex;justify-content:space-between"><span>← 只管执行打分</span><span>覆盖需求到回流 →</span></div>
-      <div class="p" style="font-size:12.5px;position:absolute;margin:-200px 0 0 -14px;transform:rotate(-90deg);transform-origin:left top"></div>
+      <p class="p" style="font-size:14px;margin-top:26px;border-top:1px solid var(--line);padding-top:14px">图中按上手难度和流程覆盖范围划分。不同工具的功能会随版本和配置变化。</p>
     </div>
     <div class="card" style="flex:1;padding:22px 24px">
       <div class="lbl a">逐项对比</div>
       <table class="cmp" style="margin-top:12px">
-        <thead><tr><th></th><th>人工抽查</th><th>评测框架</th><th>观测面板</th><th class="me">知衡</th></tr></thead>
-        <tbody><tr><td>题从需求文档自动拆出来</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>按流程岔口保证覆盖</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>检查项只答是/否，分三层</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>规则能核对的不交给模型</td><td><span class="dash"></span></td><td><span class="sq"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>LLM 裁判必须举证，判不出就待核</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>人工校准裁判（一致率、误放、误杀）</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>同一把尺子比较新旧版本</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>给出上线结论</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>失败归因，一个错扩成一类题</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>不写代码就能用</td><td><span class="sq"></span></td><td><span class="dash"></span></td><td><span class="sq"></span></td><td class="me"><span class="sq"></span></td></tr></tbody>
+        <thead><tr><th></th><th>人工抽查</th><th>评测框架</th><th>观测面板</th><th class="me">羽测</th></tr></thead>
+        <tbody><tr><td>从需求文档生成用例</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>检查流程分支覆盖情况</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>按三层检查项逐条判定</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>支持规则判分</td><td><span class="dash"></span></td><td><span class="sq"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>模型引用证据，证据不足待核</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>复核模型判分与人机一致率</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>使用同一评测集对比版本</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>给出上线结论</td><td><span class="dash"></span></td><td><span class="sq o"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>分析失败原因并扩充用例</td><td><span class="dash"></span></td><td><span class="dash"></span></td><td><span class="dash"></span></td><td class="me"><span class="sq"></span></td></tr><tr><td>不写代码就能用</td><td><span class="sq"></span></td><td><span class="dash"></span></td><td><span class="sq"></span></td><td class="me"><span class="sq"></span></td></tr></tbody>
       </table>
       <div class="p" style="font-size:13.5px;margin-top:14px;display:flex;gap:18px;align-items:center"><span><span class="sq"></span>&nbsp; 内置</span><span><span class="sq o"></span>&nbsp; 要自己搭或只有一部分</span><span><span class="dash"></span>&nbsp; 通常没有</span></div>
     </div>
@@ -414,20 +434,17 @@ body{background:#9a958d;font-family:'DM Sans','PingFang SC','Hiragino Sans GB',s
 </section>
 
 <!-- F13 platform: four steps -->
-<section class="fig t-black" id="platform">
-  <div class="kick"><span class="no">FIG.12</span><span class="ttl">一条流水线，四步</span><span class="sub">AI 做完就停下来等你，确认后下一步自动开始</span></div>
-  <div class="row" style="gap:0;align-items:stretch">
-    <div class="card" style="flex:1;padding:18px 16px"><div style="display:flex;align-items:center;gap:10px"><span class="serif" style="width:34px;height:34px;border-radius:9px;background:#1a1a1a;color:#fff;display:grid;place-items:center;font-size:18px">1</span><span class="h" style="margin:0;font-size:18px;white-space:nowrap">导入需求</span></div><div style="margin-top:12px"><span class="lbl" style="color:var(--orange);font-size:10.5px">AI</span><div class="p" style="font-size:14.5px">读飞书、Word、Markdown</div><span class="lbl" style="font-size:10.5px;display:block;margin-top:8px">你</span><div style="font-size:14.5px">勾选允许发送给 AI</div></div></div>
-<div class="arr"><svg viewBox="0 0 22 14"><path d="M1 7h18M14 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="card" style="flex:1;padding:18px 16px"><div style="display:flex;align-items:center;gap:10px"><span class="serif" style="width:34px;height:34px;border-radius:9px;background:#1a1a1a;color:#fff;display:grid;place-items:center;font-size:18px">2</span><span class="h" style="margin:0;font-size:18px;white-space:nowrap">拆解 · 出题 · 标准</span></div><div style="margin-top:12px"><span class="lbl" style="color:var(--orange);font-size:10.5px">AI</span><div class="p" style="font-size:14.5px">一页三栏：流程图 · 题 · 标准</div><span class="lbl" style="font-size:10.5px;display:block;margin-top:8px">你</span><div style="font-size:14.5px">三次确认；没写完点 AI 补全</div></div></div>
-<div class="arr"><svg viewBox="0 0 22 14"><path d="M1 7h18M14 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="card" style="flex:1;padding:18px 16px"><div style="display:flex;align-items:center;gap:10px"><span class="serif" style="width:34px;height:34px;border-radius:9px;background:#1a1a1a;color:#fff;display:grid;place-items:center;font-size:18px">3</span><span class="h" style="margin:0;font-size:18px;white-space:nowrap">自动评测</span></div><div style="margin-top:12px"><span class="lbl" style="color:var(--orange);font-size:10.5px">AI</span><div class="p" style="font-size:14.5px">冻结版本，每题 k 次，两类裁判</div><span class="lbl" style="font-size:10.5px;display:block;margin-top:8px">你</span><div style="font-size:14.5px">选要评测的 Agent 版本</div></div></div>
-<div class="arr"><svg viewBox="0 0 22 14"><path d="M1 7h18M14 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="card" style="flex:1;padding:18px 16px"><div style="display:flex;align-items:center;gap:10px"><span class="serif" style="width:34px;height:34px;border-radius:9px;background:#1a1a1a;color:#fff;display:grid;place-items:center;font-size:18px">4</span><span class="h" style="margin:0;font-size:18px;white-space:nowrap">报告与回流</span></div><div style="margin-top:12px"><span class="lbl" style="color:var(--orange);font-size:10.5px">AI</span><div class="p" style="font-size:14.5px">门禁结论 + 自动归因</div><span class="lbl" style="font-size:10.5px;display:block;margin-top:8px">你</span><div style="font-size:14.5px">复核判分，确认去向</div></div></div>
-  </div>
-  <div class="row" style="margin-top:18px;align-items:stretch">
-    <div class="card" style="flex:1;padding:12px"><img src="../images/workbench.png" style="width:100%;border-radius:10px;border:1px solid var(--line);display:block"><div style="display:flex;gap:10px;align-items:baseline;margin:10px 4px 2px"><span class="tag" style="background:#e2ddd3;color:#1a1a1a">STEP 2</span><span style="font-size:14.5px">左流程图 · 中题目 · 右评测标准</span></div></div>
-    <div class="card" style="flex:1;padding:12px"><img src="../images/report.png" style="width:100%;border-radius:10px;border:1px solid var(--line);display:block"><div style="display:flex;gap:10px;align-items:baseline;margin:10px 4px 2px"><span class="tag" style="background:#e2ddd3;color:#1a1a1a">STEP 4</span><span style="font-size:14.5px">门禁结论 · 复核裁判 · AI 归因</span></div></div>
+<section class="fig" id="platform">
+  <div class="kick"><span class="no">FIG.12</span><span class="ttl">评测流水线</span><span class="sub">从导入一份需求到复核一次评测，分四步完成</span></div>
+  <ol>
+    <li class="card"><b><span>01</span>导入需求</b><p>选择文档或粘贴文本，确认是否发送给模型。</p></li>
+    <li class="card"><b><span>02</span>设计用例</b><p>核对流程图、测试问题与判分标准，补充缺少的分支。</p></li>
+    <li class="card"><b><span>03</span>自动评测</b><p>选择 Agent 版本、每题运行次数和裁判模式。</p></li>
+    <li class="card"><b><span>04</span>报告与回流</b><p>复核判分和上线结论，分析失败原因并补充回测用例。</p></li>
+  </ol>
+  <div class="shots">
+    <figure class="card"><img src="../images/workbench.png" alt="设计用例工作台"><figcaption><span class="tag">STEP 2</span>在同一页核对流程、用例和评测标准</figcaption></figure>
+    <figure class="card"><img src="../images/report.png" alt="评测报告"><figcaption><span class="tag">STEP 4</span>查看上线结论与每道题的判分依据</figcaption></figure>
   </div>
 </section>
 
@@ -532,17 +549,17 @@ body{background:#9a958d;font-family:'DM Sans','PingFang SC','Hiragino Sans GB',s
 
 <!-- F17 agent protocol -->
 <section class="fig t-blue" id="protocol">
-  <div class="kick"><span class="no">FIG.16</span><span class="ttl">接入你的 Agent：每一轮 POST 一次</span><span class="sub">返回 tool_calls，才能评工具、参数和调用顺序</span></div>
+  <div class="kick"><span class="no">FIG.16</span><span class="ttl">通过 HTTP 接入 Agent</span><span class="sub">每轮发送一次 POST 请求，通过 tool_calls 核对工具、参数和调用顺序</span></div>
   <div class="row" style="align-items:stretch">
     <div class="card" style="flex:1.5">
-      <div style="display:flex;justify-content:space-between" class="lbl"><span>知衡</span><span>你的 Agent</span></div>
+      <div style="display:flex;justify-content:space-between" class="lbl"><span>羽测</span><span>你的 Agent</span></div>
       <div class="msg out"><span class="mono">message</span>下周一上午请半天年假<span class="mono k">history = []</span></div>
       <div class="msg in"><span class="mono">reply</span>请问请假事由是什么？<span class="mono k">tool_calls = []</span></div>
       <div class="msg out"><span class="mono">message</span>去银行办事，直接提交<span class="mono k">history = [上一轮]</span></div>
       <div class="msg in"><span class="mono">reply</span>已提交 12 月 21 日上午，0.5 天，单号 L-1024<span class="mono k">tool_calls = [get_leave_balance, submit_leave_request]</span></div>
     </div>
     <div class="card dark" style="flex:1">
-      <div class="lbl a">知衡据此检查</div>
+      <div class="lbl a">羽测逐项检查</div>
       <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
 
         <div class="ck"><span class="bx">✓</span>先问了事由吗？<span class="j">LLM</span></div>
@@ -551,8 +568,8 @@ body{background:#9a958d;font-family:'DM Sans','PingFang SC','Hiragino Sans GB',s
         <div class="ck"><span class="bx">✓</span>days 是 0.5 吗？<span class="j">规则</span></div>
         <div class="ck"><span class="bx">✓</span>回复里给出单号了吗？<span class="j">规则</span></div>
       </div>
-      <div class="lbl" style="margin-top:22px">Agent 返回</div>
-      <div class="mono" style="font-size:12.5px;line-height:1.75;background:#1a1a1a;color:#ece7de;border-radius:12px;padding:14px 16px;margin-top:8px;white-space:pre">{ "reply": "已提交…单号 L-1024",
+      <div class="lbl" style="margin-top:22px">Agent 返回片段</div>
+      <div class="mono" style="font-size:12.5px;line-height:1.75;background:#182b4d;color:#eaf1ff;border-radius:12px;padding:14px 16px;margin-top:8px;white-space:pre">{ "reply": "已提交…单号 L-1024",
   "tool_calls": [{
     "name": "submit_leave_request",
     "args": { "start_date": "2026-12-21",
@@ -573,23 +590,23 @@ body{background:#9a958d;font-family:'DM Sans','PingFang SC','Hiragino Sans GB',s
 </style>
 <!-- F18 data & security -->
 <section class="fig t-green" id="security">
-  <div class="kick"><span class="no">FIG.17</span><span class="ttl">数据只在你的电脑上</span><span class="sub">没勾选「允许发送给 AI」之前，任何文档都不会离开本机</span></div>
+  <div class="kick"><span class="no">FIG.17</span><span class="ttl">本地存储与接口调用</span><span class="sub">项目和报告保存在本机。调用外部服务时，相关内容会发送到对应接口。</span></div>
   <div class="row" style="align-items:center">
     <div class="card dark" style="width:560px;flex:none;padding:22px">
       <div class="lbl a">你的电脑</div>
       <div class="row" style="margin-top:14px;gap:0;align-items:center">
         <div class="card alt" style="flex:1;padding:12px;text-align:center"><b style="font-size:15.5px">浏览器</b></div>
         <div class="arr">⇄</div>
-        <div class="card alt" style="flex:1.3;padding:12px;text-align:center"><b style="font-size:15.5px">知衡服务</b><div class="p" style="font-size:13px">只监听 127.0.0.1</div></div>
+        <div class="card alt" style="flex:1.3;padding:12px;text-align:center"><b style="font-size:15.5px">羽测服务</b><div class="p" style="font-size:13px">只监听 127.0.0.1</div></div>
         <div class="arr">⇄</div>
         <div class="card alt" style="flex:1;padding:12px;text-align:center"><b style="font-size:15.5px">data/</b><div class="p" style="font-size:13px">JSON 文件</div></div>
       </div>
-      <div style="display:flex;gap:10px;margin-top:14px"><span class="chip a">.env 里放密钥</span><span class="chip a">项目里只存变量名</span><span class="chip a">校验 Host / Origin</span></div>
+      <div style="display:flex;gap:10px;margin-top:14px"><span class="chip a">.env 里放密钥</span><span class="chip a">密钥栏只填变量名</span><span class="chip a">校验 Host / Origin</span></div>
     </div>
     <div style="flex:1;display:flex;flex-direction:column;gap:12px;padding-left:10px">
-      <div style="display:flex;align-items:center;gap:12px"><span class="mono" style="color:var(--green);font-size:15px">——→</span><div class="card" style="flex:1;padding:12px 16px"><b style="font-size:15.5px">AI 模型接口</b><div class="p" style="font-size:14px">勾选允许发送后才发送</div></div></div>
-<div style="display:flex;align-items:center;gap:12px"><span class="mono" style="color:var(--green);font-size:15px">——→</span><div class="card" style="flex:1;padding:12px 16px"><b style="font-size:15.5px">你的 Agent</b><div class="p" style="font-size:14px">评测时按协议调用</div></div></div>
-<div style="display:flex;align-items:center;gap:12px"><span class="mono" style="color:var(--green);font-size:15px">——→</span><div class="card" style="flex:1;padding:12px 16px"><b style="font-size:15.5px">飞书文档（可选）</b><div class="p" style="font-size:14px">只读，用你自己的身份</div></div></div>
+      <div style="display:flex;align-items:center;gap:12px"><span class="mono" style="color:var(--green);font-size:15px">——→</span><div class="card" style="flex:1;padding:12px 16px"><b style="font-size:15.5px">AI 模型接口</b><div class="p" style="font-size:14px">授权后发送需求进行拆解。模型判分会发送评测证据。</div></div></div>
+<div style="display:flex;align-items:center;gap:12px"><span class="mono" style="color:var(--green);font-size:15px">——→</span><div class="card" style="flex:1;padding:12px 16px"><b style="font-size:15.5px">你的 Agent</b><div class="p" style="font-size:14px">连通测试或评测时发送输入、对话历史与上下文。</div></div></div>
+<div style="display:flex;align-items:center;gap:12px"><span class="mono" style="color:var(--green);font-size:15px">——→</span><div class="card" style="flex:1;padding:12px 16px"><b style="font-size:15.5px">飞书文档（可选）</b><div class="p" style="font-size:14px">通过本机登录的飞书账号只读获取指定文档。</div></div></div>
     </div>
   </div>
 </section>

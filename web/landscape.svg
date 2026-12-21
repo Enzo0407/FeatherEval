@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" fill="none">
+  <defs>
+    <linearGradient id="sky" x1=".2" y1=".3" x2="1" y2="0">
+      <stop stop-color="#edf4ff"/><stop offset=".58" stop-color="#d9e9ff"/><stop offset="1" stop-color="#c1ddff"/>
+    </linearGradient>
+    <linearGradient id="left"><stop stop-color="#edf4ff"/><stop offset=".34" stop-color="#edf4ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mist" x2=".1" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="peak" x1=".8" y1="0" x2=".65" y2="1"><stop stop-color="#92bdfd"/><stop offset="1" stop-color="#edf5ff"/></linearGradient>
+    <linearGradient id="ridge" x1="1" y1="0" x2=".45" y2="1"><stop stop-color="#639ffa"/><stop offset="1" stop-color="#afcffe"/></linearGradient>
+    <linearGradient id="wing" x1=".2" y1="0" x2=".63" y2="1"><stop stop-color="#548bff"/><stop offset="1" stop-color="#1743d9"/></linearGradient>
+    <linearGradient id="paper" x1=".18" y1=".05" x2="1" y2=".9"><stop stop-color="#9bdcff"/><stop offset=".62" stop-color="#4487ff"/><stop offset="1" stop-color="#2554ed"/></linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="1" y2=".6"><stop stop-color="#467bfa"/><stop offset="1" stop-color="#1331ae"/></linearGradient>
+    <linearGradient id="light" x1="1" y1="0" x2=".3" y2=".8"><stop stop-color="#fff"/><stop offset="1" stop-color="#88bfff"/></linearGradient>
+    <path id="smallBird" d="m0 6 11 1 8-7-7 10-4-1z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h720v240H0z"/>
+  <circle cx="487" cy="133" r="103" fill="white" opacity=".46"/>
+  <path fill="#fff" opacity=".53" d="M51 95 224 67l-35 12 133-16-106 24 20-7ZM526 106l194-74v11L590 89l58-15ZM530 49l128-40-48 20zM73 148l167-40-59 20 92-12z"/>
+  <path fill="#bddaff" d="m0 184 112-22 35 2 97-37 17 5 30-10 88 45 86 6 53-24 13 1 96-50 20 10 16-3 57 31v102H0z"/>
+  <path fill="#dceeff" d="m244 127 17 5 30-10 62 40-60-31 9 13-37-9-18 12 4-11-87 35zm383-27-24 32 4-15-59 34z"/>
+  <path fill="url(#mist)" d="M0 116h720v90H0z"/>
+  <path fill="url(#peak)" d="m0 172 174 12 30 6 79-24 49-6 56 14 49-10 49 11 66-32 12 4 53-15 17 3 55-40 31 17v128H0Z"/>
+  <path fill="#ecf6ff" opacity=".76" d="m689 95-20 33-22 4-53 28 30-23 10-2zm-137 48-39 35 6-14-65 28z"/>
+  <path fill="#fff" opacity=".58" d="m349 196 110-13 57-2 106-19-52 18 102-12-187 36z"/>
+  <path fill="url(#peak)" d="m0 127 102 20 28-7 77 27 19-2 98 36 120 18 108 21H0z"/>
+  <path fill="#e3f0ff" d="m130 140 61 38-28-13 11 12-53-28-38 7Z"/>
+  <path fill="url(#ridge)" d="m720 126-59 29-27 2-40 21-27-1-55 26-36 2-125 35h369Z"/>
+  <path fill="#d4eaff" opacity=".8" d="m661 155-26 18-12-2-35 18 6-11 40-21Z"/>
+  <path fill="#85b4ff" d="m0 149 148 34 10-7 77 26 28-3 60 19 56 7 82 15H0Z"/>
+  <path fill="url(#ridge)" d="m0 183 130 6 108 36 71 15H0z"/>
+  <path fill="#5c93f4" opacity=".78" d="m720 175-43 14-27 17-64 10-46 15-52 9h232z"/>
+  <path fill="#467dea" d="m720 189-49 32-78 19h127Z"/>
+  <path d="M0 170Q191 221 397 132" stroke="white" stroke-width="2"/>
+  <path d="M0 164Q166 212 357 144" stroke="white" stroke-width="1" opacity=".8"/>
+  <path d="M0 0h720v240H0z" fill="url(#left)"/>
+  <g fill="#477bea">
+    <use href="#smallBird" transform="translate(243 77) scale(1.08)"/>
+    <use href="#smallBird" transform="translate(212 99) scale(.64)" opacity=".72"/>
+    <use href="#smallBird" transform="translate(577 50) scale(.86)"/>
+    <use href="#smallBird" transform="translate(605 59) scale(.56)" opacity=".72"/>
+  </g>
+  <!-- A paper crane. Deliberately separate facets so the folds remain sharp at any scale. -->
+  <g>
+    <path d="m434 123 52-104-5 75-15 42Z" fill="url(#paper)"/>
+    <path d="m434 123 52-104-16 79z" fill="url(#dark)"/>
+    <path d="m447 115 91-49 23 6-89 57z" fill="url(#wing)"/>
+    <path d="m433 126 105-60-59 46z" fill="url(#light)"/>
+    <path d="m538 66 23 6 12 25z" fill="#183da6"/>
+    <path d="m538 66 23 6 12 25-19-19z" fill="url(#paper)"/>
+    <path d="m433 113-139 53 139-26z" fill="url(#light)"/>
+    <path d="m294 166 139-42-15 20z" fill="url(#wing)"/>
+    <path d="m386 115 93-3-45 43-38-11Z" fill="url(#dark)"/>
+    <path d="m416 136 63-24-45 43Z" fill="#447ffc"/>
+    <path d="m434 155 45-43-26 37-5 15z" fill="#93c9ff"/>
+    <path d="m416 136-82-106 94 48 51 34z" fill="url(#paper)"/>
+    <path d="m416 136-82-106 104 98z" fill="url(#wing)"/>
+    <path d="m334 30 94 48 51 34-66-30z" fill="url(#light)"/>
+    <path d="m334 30 79 52 66 30" stroke="#d4eeff" stroke-width="1"/>
+    <path d="m416 136 22-8-35 12-23 6 16-17z" fill="#264bc8"/>
+  </g>
+</svg>
